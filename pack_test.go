@@ -68,6 +68,10 @@ func TestTheSoftwarePackHoldsAGraphAndItsPromptsOnly(t *testing.T) {
 	if p.HoldsRecipe() {
 		t.Error("the software pack holds a recipe (checks, leaf, leaves, sandbox or services); a graph pack holds none")
 	}
+	// Spec §4.1: a run of this graph needs a design input, so Odin refuses one without it at start.
+	if !p.DesignInput {
+		t.Error("the software pack does not declare design_input")
+	}
 	if g := loadGraph(t); g.Schema != 2 {
 		t.Errorf("graph schema = %d, want 2", g.Schema)
 	}
