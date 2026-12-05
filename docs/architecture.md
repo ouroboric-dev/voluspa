@@ -25,6 +25,7 @@ The graph library: one folder per graph, with its stage prompts.
 - In each task, the implementer and the spec-compliance and quality reviewers declare `ui-design` too: in a leaf
   of a UI realm Odin gives them `ui.md` and the prototypes there for the session. The reviewers compare each screen
   of the task with its prototype from the code: no screenshot of a built screen is captured yet.
+- `software` declares `design_input: true`: a run of it takes `ygg run --design DIR`, and is refused without one.
 - A run names its graph with `--graph`; a project pins it in `umbrella.yaml`. A leaf's implementer prompt,
   template, stack and checks stay in the leaf's realm.
 - Its files are MIT-licensed (`software/`).
