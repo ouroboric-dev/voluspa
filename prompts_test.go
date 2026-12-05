@@ -420,3 +420,30 @@ func TestTheUIDesignPromptsExampleIsADesignOdinReads(t *testing.T) {
 		t.Errorf("the example is not a valid ygg.ui/v1: %v", err)
 	}
 }
+
+// Screens beside their prototypes (UI-T08, spec §9.5): the spec-compliance and quality reviewers compare each screen a
+// task builds with its prototype, in both modes, and a visible difference is a finding that names the screen and the
+// region. A reviewer is given no picture of the built screens, so the prompt says so and does not let it make one up.
+func TestTheSpecAndQualityReviewersCompareEachScreenWithItsPrototype(t *testing.T) {
+	for _, name := range []string{"reviewer-spec.md", "reviewer-quality.md"} {
+		text := strings.Join(strings.Fields(prompt(t, name)), " ")
+		for _, want := range []string{
+			"input `ui-design`", "If it says there is none",
+			"each screen the task builds or changes", "its prototype", "ui.md", "light and dark",
+			"A visible difference is a finding", "names the screen and the region",
+			"design/reference/screenshots/", "design/reference/components.css",
+			"no picture of the built screens", "`notes`",
+		} {
+			if !strings.Contains(text, want) {
+				t.Errorf("%s does not say %q", name, want)
+			}
+		}
+	}
+}
+
+// Ponytail's reviewer judges size, not looks: the delta shows the screens to the other two (spec §9.5).
+func TestTheSimplicityReviewerIsNotShownTheUIDesign(t *testing.T) {
+	if strings.Contains(prompt(t, "reviewer-simplicity.md"), "ui-design") {
+		t.Error("reviewer-simplicity.md names the UI design")
+	}
+}
