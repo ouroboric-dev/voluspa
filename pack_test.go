@@ -74,7 +74,7 @@ func TestTheSoftwarePackHoldsAGraphAndItsPromptsOnly(t *testing.T) {
 	if got := names(t, softwareDir); !slices.Equal(got, []string{"graph.yaml", "pack.yaml", "prompts"}) {
 		t.Errorf("software/ holds %v, want graph.yaml, pack.yaml and prompts/", got)
 	}
-	want := []string{"conformance.md", "design.md", "plan.md", "retro.md", "reuse-review.md", "reviewer-quality.md", "reviewer-simplicity.md", "reviewer-spec.md", "spec.md"}
+	want := []string{"conformance.md", "design.md", "plan.md", "retro.md", "reuse-review.md", "reviewer-quality.md", "reviewer-simplicity.md", "reviewer-spec.md", "spec.md", "ui-design.md"}
 	if got := names(t, filepath.Join(softwareDir, "prompts")); !slices.Equal(got, want) {
 		t.Errorf("software/prompts/ holds %v, want %v", got, want)
 	}
@@ -107,7 +107,7 @@ func TestTheGraphHasTheStagesOfSpecSection42InOrder(t *testing.T) {
 	for _, n := range g.Nodes {
 		ids = append(ids, n.ID)
 	}
-	want := "design,design-gate,design-docs,spec,conformance,spec-gate,spec-docs,plan,reuse-review,plan-docs,reuse-docs,ready,leaves,plan-gate,tasks,grade,retro"
+	want := "design,design-gate,design-docs,spec,conformance,spec-gate,spec-docs,ui-design,ui-docs,plan,reuse-review,plan-docs,reuse-docs,ready,leaves,plan-gate,tasks,grade,retro"
 	if strings.Join(ids, ",") != want {
 		t.Errorf("nodes = %v", ids)
 	}
@@ -123,15 +123,39 @@ func TestTheGraphHasTheStagesOfSpecSection42InOrder(t *testing.T) {
 		t.Error("the reuse review does not load the Ponytail skill")
 	}
 	// A planner works in a scratch workspace and publishes after its gate; none touches a leaf.
-	for _, id := range []string{"design", "spec", "conformance", "plan", "reuse-review"} {
+	for _, id := range []string{"design", "spec", "conformance", "ui-design", "plan", "reuse-review"} {
 		if !by[id].Scratch || by[id].Repo != "" {
 			t.Errorf("%s is not a scratch agent", id)
 		}
 	}
-	for id, from := range map[string]string{"design-docs": "design", "spec-docs": "spec", "plan-docs": "plan", "reuse-docs": "reuse-review"} {
+	for id, from := range map[string]string{"design-docs": "design", "spec-docs": "spec", "ui-docs": "ui-design", "plan-docs": "plan", "reuse-docs": "reuse-review"} {
 		if by[id].From != from || by[id].To != "docs" {
 			t.Errorf("%s publishes %s to %q, want %s to docs", id, by[id].From, by[id].To, from)
 		}
+	}
+}
+
+// Spec §4.2: after the spec and its gate, UI realms run the ui-design stage, which designs the screens from the spec
+// and the design input; the planner reads what it wrote.
+func TestTheUIDesignStageRunsForUIRealmsOnlyAndThePlannerReadsIt(t *testing.T) {
+	g := loadGraph(t)
+	if g.Index("ui-design") < 0 {
+		t.Fatal("the graph has no ui-design node")
+	}
+	ui := g.Nodes[g.Index("ui-design")]
+	if ui.Kind != schema.KindAgent || ui.When != schema.WhenUIRealm || ui.Role != "planner" || !ui.Scratch || ui.Prompt != "prompts/ui-design.md" {
+		t.Errorf("ui-design = %+v; want a scratch planner that runs for a UI realm only", ui)
+	}
+	if g.Index("ui-design") < g.Index("spec-gate") || g.Index("ui-design") > g.Index("plan") {
+		t.Error("ui-design comes after the spec gate and before the plan")
+	}
+	for _, n := range g.All() {
+		if n.ID != "ui-design" && (n.When != "" || slices.Contains(n.Input, schema.SourceDesignInput)) {
+			t.Errorf("%s: only ui-design has a condition and reads the design input", n.ID)
+		}
+	}
+	if !slices.Contains(g.Nodes[g.Index("plan")].Input, "ui-design") {
+		t.Error("the planner does not read the UI design")
 	}
 }
 
@@ -263,7 +287,8 @@ func TestTheGraphDeclaresEveryNodesTypes(t *testing.T) {
 		"design":          {[]string{"brief", "decisions", "rejection", "date"}, "ygg.design/v1"},
 		"spec":            {[]string{"design", "decisions", "brief", "rejection", "refusal", "date"}, "ygg.spec/v1"},
 		"conformance":     {[]string{"spec", "design", "decisions"}, "ygg.conformance/v1"},
-		"plan":            {[]string{"spec", "design", "decisions", "rejection", "refusal", "date"}, "ygg.plan/v1"},
+		"ui-design":       {[]string{"spec", "design_input", "decisions", "rejection", "date"}, "ygg.ui/v1"},
+		"plan":            {[]string{"spec", "design", "decisions", "ui-design", "rejection", "refusal", "date"}, "ygg.plan/v1"},
 		"reuse-review":    {[]string{"plan", "spec", "rejection"}, "ygg.reuse-review/v1"},
 		"implement":       {[]string{"task", "open_findings", "check_results", "rejection", "refusal"}, "ygg.implement/v1"},
 		"spec-compliance": {[]string{"task", "change", "open_findings", "check_results", "rejection"}, "ygg.review/v1"},

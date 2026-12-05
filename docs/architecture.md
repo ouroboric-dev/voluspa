@@ -16,6 +16,10 @@ The graph library: one folder per graph, with its stage prompts.
   `graph.yaml` and the `prompts/` the graph names, and no recipe (no checks, leaf, sandbox or services).
 - Holds `software`, 0.1.0: the graph of a software product (spec §4.2) and the prompts of its planning stages and
   its three reviewers. It moved here from `midgard-react` with its prompts byte for byte.
+- The `ui-design` stage (change product-ui-from-design-system) runs after the spec only when the spec names a
+  leaf of a UI realm (`when: ui-realm`). A scratch planner reads the spec, the owner's decisions and the run's
+  design input, and returns `ygg.ui/v1`; `ui-docs` publishes `ui.md` and one prototype page for each screen, and
+  the planner reads them. The `ui` approval point between the two is not in the graph yet (UI-T07).
 - A run names its graph with `--graph`; a project pins it in `umbrella.yaml`. A leaf's implementer prompt,
   template, stack and checks stay in the leaf's realm.
 - Its files are MIT-licensed (`software/`).

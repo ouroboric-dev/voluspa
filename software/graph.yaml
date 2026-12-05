@@ -57,12 +57,28 @@ nodes:
     kind: publish
     from: spec
     to: docs
+  # The UI design runs only when the spec names a leaf of a UI realm (spec §4.2); a run with none skips it, and its
+  # publication.
+  - id: ui-design
+    kind: agent
+    role: planner
+    prompt: prompts/ui-design.md
+    scratch: true
+    when: ui-realm
+    input: [spec, design_input, decisions, rejection, date]
+    output: ygg.ui/v1
+    max_turns: 60
+    timeout: 45m
+  - id: ui-docs
+    kind: publish
+    from: ui-design
+    to: docs
   - id: plan
     kind: agent
     role: planner
     prompt: prompts/plan.md
     scratch: true
-    input: [spec, design, decisions, rejection, refusal, date]
+    input: [spec, design, decisions, ui-design, rejection, refusal, date]
     output: ygg.plan/v1
     max_turns: 40
     timeout: 30m
