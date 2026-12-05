@@ -107,7 +107,7 @@ func TestTheGraphHasTheStagesOfSpecSection42InOrder(t *testing.T) {
 	for _, n := range g.Nodes {
 		ids = append(ids, n.ID)
 	}
-	want := "design,design-gate,design-docs,spec,conformance,spec-gate,spec-docs,ui-design,ui-docs,plan,reuse-review,plan-docs,reuse-docs,ready,leaves,plan-gate,tasks,grade,retro"
+	want := "design,design-gate,design-docs,spec,conformance,spec-gate,spec-docs,ui-design,ui-gate,ui-docs,plan,reuse-review,plan-docs,reuse-docs,ready,leaves,plan-gate,tasks,grade,retro"
 	if strings.Join(ids, ",") != want {
 		t.Errorf("nodes = %v", ids)
 	}
@@ -156,6 +156,23 @@ func TestTheUIDesignStageRunsForUIRealmsOnlyAndThePlannerReadsIt(t *testing.T) {
 	}
 	if !slices.Contains(g.Nodes[g.Index("plan")].Input, "ui-design") {
 		t.Error("the planner does not read the UI design")
+	}
+}
+
+// Spec §7.1: a person approves the product's screens from their prototypes before planning starts. The approval point
+// stands between the UI design and its publication, which writes the choices made there into ui.md, and a rejection
+// designs again.
+func TestTheUIGateStandsBetweenTheUIDesignAndItsPublication(t *testing.T) {
+	g := loadGraph(t)
+	i := g.Index("ui-gate")
+	if i < 0 {
+		t.Fatal("the graph has no ui-gate node")
+	}
+	if n := g.Nodes[i]; n.Kind != schema.KindGate || n.Gate != gungnir.GateUI || n.Reruns != "ui-design" {
+		t.Errorf("ui-gate = %+v; want the ui approval point, which designs again on a rejection", n)
+	}
+	if i != g.Index("ui-design")+1 || i != g.Index("ui-docs")-1 || i > g.Index("plan") {
+		t.Error("ui-gate comes right after ui-design and before ui-docs, ahead of the plan")
 	}
 }
 

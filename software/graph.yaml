@@ -69,6 +69,12 @@ nodes:
     output: ygg.ui/v1
     max_turns: 60
     timeout: 45m
+  # The founder approves the screens from their prototypes before planning starts (spec §7.1): ygg review shows them.
+  # A run that skipped the UI design skips this approval point too. What is chosen here reaches ui.md.
+  - id: ui-gate
+    kind: gate
+    gate: ui
+    reruns: ui-design
   - id: ui-docs
     kind: publish
     from: ui-design
