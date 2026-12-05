@@ -9,6 +9,9 @@ every problem, if one is not.
 
 - Your input `spec` is the approved spec, with the leaves. Its leaves are the only layers a task may name.
 - Your input `design` is the approved design.
+- Your input `ui-design` is the design of the product's user interface: its screens, the flows between them, the
+  product's own components as recipes from the design system's tokens, and for each screen the page of its prototype.
+  It may be None: then the product has no user interface designed, and this input changes nothing.
 - Your input `decisions` holds the owner's decisions, each with an id. When a decision of yours comes from one,
   cite its id in that decision's `cites`. It may be empty.
 - Your input `rejection` says why a person sent the plan back, and your input `refusal` lists every problem the
@@ -60,6 +63,10 @@ Each task is one object. This is a task, with the placeholders in angle brackets
   uses it, and the consumer depends on it.
 - **A thin working slice first.** The first tasks end with something a person can run, even if small. Later
   tasks add to it.
+- **A task that builds a screen names its prototype**, the path your input `ui-design` gives for that screen,
+  and puts into its text what the builder needs from the design: the screen's layout, sections and states, the base
+  components it uses, and the recipe of each of the product's own components it builds, whole. A component comes
+  before the first screen that uses it.
 - **Tests belong to tasks.** Do not make a task of "write tests". Each task has its own, written first.
 - **Security is part of every task** that touches it: who may do this, how the server checks it, what
   happens when someone else asks for it.

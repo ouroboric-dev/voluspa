@@ -4,6 +4,7 @@
 package voluspa
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -35,7 +36,7 @@ func blocks(text string) []string {
 
 var retroPrompts = []string{"retro.md"}
 
-var planningPrompts = []string{"design.md", "spec.md", "conformance.md", "plan.md", "reuse-review.md"}
+var planningPrompts = []string{"design.md", "spec.md", "conformance.md", "ui-design.md", "plan.md", "reuse-review.md"}
 
 // The reviewers' prompts; a leaf realm's implementer prompt is the realm's own.
 var buildPrompts = []string{"reviewer-spec.md", "reviewer-simplicity.md", "reviewer-quality.md"}
@@ -97,7 +98,7 @@ func TestNoPromptNamesAStaleSection(t *testing.T) {
 }
 
 func TestEachPlanningPromptNamesItsContract(t *testing.T) {
-	big := map[string]bool{"spec.md": true, "plan.md": true}
+	big := map[string]bool{"spec.md": true, "ui-design.md": true, "plan.md": true}
 	for name, w := range map[string]struct {
 		contract string
 		inputs   []string
@@ -105,7 +106,8 @@ func TestEachPlanningPromptNamesItsContract(t *testing.T) {
 		"design.md":       {"ygg.design/v1", []string{"`brief`", "`decisions`", "`rejection`", "`date`"}},
 		"spec.md":         {"ygg.spec/v1", []string{"`design`", "`decisions`", "`brief`", "`rejection`", "`refusal`", "`date`"}},
 		"conformance.md":  {"ygg.conformance/v1", []string{"`spec`", "`design`", "`decisions`"}},
-		"plan.md":         {"ygg.plan/v1", []string{"`spec`", "`design`", "`decisions`", "`rejection`", "`refusal`", "`date`"}},
+		"ui-design.md":    {"ygg.ui/v1", []string{"`spec`", "`design_input`", "`decisions`", "`rejection`", "`date`"}},
+		"plan.md":         {"ygg.plan/v1", []string{"`spec`", "`design`", "`decisions`", "`ui-design`", "`rejection`", "`refusal`", "`date`"}},
 		"reuse-review.md": {"ygg.reuse-review/v1", []string{"`plan`", "`spec`", "`rejection`"}},
 	} {
 		text := prompt(t, name)
@@ -369,5 +371,52 @@ func TestTheRetroPromptWrapsTheSkillAndAsksForEvidence(t *testing.T) {
 		if !strings.Contains(text, want) {
 			t.Errorf("retro.md lacks %q: the skill's steps 1, 2 and 4 do not fit this session", want)
 		}
+	}
+}
+
+// The UI design prompt holds the rules of spec §4.2: what to write, and that recipes and prototypes come only from the
+// design system, with sample content and no client data.
+func TestTheUIDesignPromptSaysWhatToWriteAndFromWhat(t *testing.T) {
+	text := strings.Join(strings.Fields(prompt(t, "ui-design.md")), " ")
+	for _, want := range []string{
+		"`ui.md`", "one static prototype page for each screen", "the flows between", "its layout", "its sections", "base components",
+		"for each part and state, the tokens it uses", "Name only tokens listed", "design/reference/components.css",
+		"sample content", "no client data", "XHTML", "`data-component`", "`data-part`", "placeholder.svg", "No `style` attribute",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("ui-design.md lacks %q", want)
+		}
+	}
+	plan := strings.Join(strings.Fields(prompt(t, "plan.md")), " ")
+	for _, want := range []string{"A task that builds a screen names its prototype", "None"} {
+		if !strings.Contains(plan, want) {
+			t.Errorf("plan.md lacks %q", want)
+		}
+	}
+}
+
+// The recipe and the prototype the UI design prompt shows are ones the contract takes, and the recipe names tokens only.
+func TestTheUIDesignPromptsExampleIsADesignOdinReads(t *testing.T) {
+	var recipe, page string
+	for _, b := range blocks(prompt(t, "ui-design.md")) {
+		switch {
+		case strings.Contains(b, `"parts"`):
+			recipe = b
+		case strings.Contains(b, "data-component"):
+			page = b
+		}
+	}
+	if recipe == "" || page == "" {
+		t.Fatal("the UI design prompt shows no recipe or no prototype")
+	}
+	quoted, err := json.Marshal(page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := `{"title": "Gallery", "slug": "gallery", "summary": "Galleries.", "screens": [{"id": "home", "name": "Home", "purpose": "p", "layout": "l",
+		"sections": [{"name": "s", "content": "c"}], "base_components": ["image"], "product_components": ["photo-grid"], "prototype": ` + string(quoted) + `}],
+		"flows": [], "components": [` + recipe + `]}`
+	if _, err := schema.Decode[schema.UI](schema.ContractUI, []byte(doc)); err != nil {
+		t.Errorf("the example is not a valid ygg.ui/v1: %v", err)
 	}
 }
