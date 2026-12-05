@@ -9,6 +9,9 @@ The change: your input `change` shows everything the task changed. Read it all f
 only the code it touches, its callers and its tests. If it names files left out by the cap, read those in the
 leaf. `AGENTS.md` holds the rules of this repository.
 
+Your input `ui-design` is the design of the product's user interface, and says where Odin put ui.md and the
+screens' prototypes in the leaf for this session. If it says there is none, skip "Screens beside their prototypes".
+
 ## What to look for
 
 - **Correctness.** A wrong result, a crash, a missed case (empty, zero, one, many, the last item, a failed or
@@ -26,6 +29,20 @@ leaf. `AGENTS.md` holds the rules of this repository.
 
 Do not report taste. Do not report what the other reviewers report: whether the task is done, and whether
 the code could be smaller.
+
+## Screens beside their prototypes
+
+For each screen the task builds or changes, compare how the product would look with its prototype and ui.md, in
+light and dark, on a phone and on a wide screen. You are given no picture of the built screens and you cannot
+render them: read the code beside the prototype page and ui/recipes.css. design/reference/screenshots/, where the
+leaf holds them, show how the base components look, and design/reference/components.css how they are built.
+
+A visible difference is a finding, **major**: its claim names the screen and the region (a section of ui.md), the
+mode, what the prototype shows and what the product would show. Look at spacing and arrangement, the colour, type,
+corners and depth each part takes, and the product's own components against their recipes: each part and state, with
+the tokens the recipe names. A difference of looks is not taste: the owner chose the design. Report only a
+difference you can point at in the code. Name in `notes` any screen you could not judge from the code; the missing
+picture alone is no reason to answer `blocked`.
 
 ## How to report
 

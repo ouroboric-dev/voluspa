@@ -8,6 +8,9 @@
 # Schema 2 (change typed-boundaries): each agent, loop and reviewer declares the inputs its prompt is built from and
 # the one contract it returns. A node a gate or the secret scan re-runs (the planners, and the reuse review, which
 # reuse-docs publishes) declares `rejection`, and a node a back_to names declares `refusal`.
+#
+# The implementer and the spec-compliance and quality reviewers declare ui-design: in a leaf of a UI realm Odin gives
+# them ui.md and the screens' prototypes there for the session (spec §9.4, §9.5).
 name: software
 version: 0.1.0
 schema: 2
@@ -127,7 +130,7 @@ nodes:
         kind: loop
         realm: leaf
         role: implementer
-        input: [task, open_findings, check_results, rejection, refusal]
+        input: [task, ui-design, open_findings, check_results, rejection, refusal]
         output: ygg.implement/v1
         attempts: 3
         max_turns: 60
@@ -136,7 +139,7 @@ nodes:
           - id: spec-compliance
             role: reviewer
             prompt: prompts/reviewer-spec.md
-            input: [task, change, open_findings, check_results, rejection]
+            input: [task, ui-design, change, open_findings, check_results, rejection]
             output: ygg.review/v1
             max_turns: 20
             timeout: 10m
@@ -151,7 +154,7 @@ nodes:
           - id: quality
             role: reviewer
             prompt: prompts/reviewer-quality.md
-            input: [task, change, open_findings, check_results, rejection]
+            input: [task, ui-design, change, open_findings, check_results, rejection]
             output: ygg.review/v1
             max_turns: 20
             timeout: 10m
