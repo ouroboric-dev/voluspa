@@ -312,9 +312,9 @@ func TestTheGraphDeclaresEveryNodesTypes(t *testing.T) {
 		"plan":            {[]string{"spec", "design", "decisions", "ui-design", "rejection", "refusal", "date"}, "ygg.plan/v1"},
 		"reuse-review":    {[]string{"plan", "spec", "rejection"}, "ygg.reuse-review/v1"},
 		"implement":       {[]string{"task", "ui-design", "open_findings", "check_results", "rejection", "refusal"}, "ygg.implement/v1"},
-		"spec-compliance": {[]string{"task", "ui-design", "change", "open_findings", "check_results", "rejection"}, "ygg.review/v1"},
+		"spec-compliance": {[]string{"task", "ui-design", "change", "open_findings", "check_results", "screens", "rejection"}, "ygg.review/v1"},
 		"simplicity":      {[]string{"task", "change", "open_findings", "check_results", "rejection"}, "ygg.review/v1"},
-		"quality":         {[]string{"task", "ui-design", "change", "open_findings", "check_results", "rejection"}, "ygg.review/v1"},
+		"quality":         {[]string{"task", "ui-design", "change", "open_findings", "check_results", "screens", "rejection"}, "ygg.review/v1"},
 		"retro":           {[]string{"record"}, "ygg.retro/v1"},
 	}
 	type decl struct {

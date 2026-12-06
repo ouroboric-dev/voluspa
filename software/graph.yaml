@@ -10,7 +10,8 @@
 # reuse-docs publishes) declares `rejection`, and a node a back_to names declares `refusal`.
 #
 # The implementer and the spec-compliance and quality reviewers declare ui-design: in a leaf of a UI realm Odin gives
-# them ui.md and the screens' prototypes there for the session (spec §9.4, §9.5).
+# them ui.md and the screens' prototypes there for the session (spec §9.4, §9.5). The two reviewers also declare
+# screens: the built and prototype pictures that Odin keeps for the attempt, attached to their sessions (spec §9.5).
 name: software
 version: 0.1.0
 schema: 2
@@ -140,7 +141,7 @@ nodes:
           - id: spec-compliance
             role: reviewer
             prompt: prompts/reviewer-spec.md
-            input: [task, ui-design, change, open_findings, check_results, rejection]
+            input: [task, ui-design, change, open_findings, check_results, screens, rejection]
             output: ygg.review/v1
             max_turns: 20
             timeout: 10m
@@ -155,7 +156,7 @@ nodes:
           - id: quality
             role: reviewer
             prompt: prompts/reviewer-quality.md
-            input: [task, ui-design, change, open_findings, check_results, rejection]
+            input: [task, ui-design, change, open_findings, check_results, screens, rejection]
             output: ygg.review/v1
             max_turns: 20
             timeout: 10m
