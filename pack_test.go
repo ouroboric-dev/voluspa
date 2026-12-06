@@ -78,7 +78,7 @@ func TestTheSoftwarePackHoldsAGraphAndItsPromptsOnly(t *testing.T) {
 	if got := names(t, softwareDir); !slices.Equal(got, []string{"graph.yaml", "pack.yaml", "prompts"}) {
 		t.Errorf("software/ holds %v, want graph.yaml, pack.yaml and prompts/", got)
 	}
-	want := []string{"conformance.md", "design.md", "plan.md", "retro.md", "reuse-review.md", "reviewer-quality.md", "reviewer-simplicity.md", "reviewer-spec.md", "spec.md", "ui-design.md"}
+	want := []string{"conformance.md", "design.md", "plan.md", "retro.md", "reuse-review.md", "reviewer-quality.md", "reviewer-simplicity.md", "reviewer-spec.md", "spec.md", "ui-outline.md", "ui-recipes.md", "ui-screen.md"}
 	if got := names(t, filepath.Join(softwareDir, "prompts")); !slices.Equal(got, want) {
 		t.Errorf("software/prompts/ holds %v, want %v", got, want)
 	}
@@ -111,7 +111,7 @@ func TestTheGraphHasTheStagesOfSpecSection42InOrder(t *testing.T) {
 	for _, n := range g.Nodes {
 		ids = append(ids, n.ID)
 	}
-	want := "design,design-gate,design-docs,spec,conformance,spec-gate,spec-docs,ui-design,ui-gate,ui-docs,plan,reuse-review,plan-docs,reuse-docs,ready,leaves,plan-gate,tasks,grade,retro"
+	want := "design,design-gate,design-docs,spec,conformance,spec-gate,spec-docs,ui-outline,ui-recipes,ui-design,ui-gate,ui-docs,plan,reuse-review,plan-docs,reuse-docs,ready,leaves,plan-gate,tasks,grade,retro"
 	if strings.Join(ids, ",") != want {
 		t.Errorf("nodes = %v", ids)
 	}
@@ -127,7 +127,7 @@ func TestTheGraphHasTheStagesOfSpecSection42InOrder(t *testing.T) {
 		t.Error("the reuse review does not load the Ponytail skill")
 	}
 	// A planner works in a scratch workspace and publishes after its gate; none touches a leaf.
-	for _, id := range []string{"design", "spec", "conformance", "ui-design", "plan", "reuse-review"} {
+	for _, id := range []string{"design", "spec", "conformance", "ui-outline", "ui-recipes", "plan", "reuse-review"} {
 		if !by[id].Scratch || by[id].Repo != "" {
 			t.Errorf("%s is not a scratch agent", id)
 		}
@@ -139,27 +139,79 @@ func TestTheGraphHasTheStagesOfSpecSection42InOrder(t *testing.T) {
 	}
 }
 
-// Spec §4.2: after the spec and its gate, UI realms run the ui-design stage, which designs the screens from the spec
-// and the design input; the planner reads what it wrote.
+// Spec §4.2 (change ui-design-per-screen): after the spec and its gate, UI realms run the UI design in three stages: an
+// outline, the recipes, and one session for each screen of the outline, joined by Odin into the one ygg.ui/v1 that the
+// node ui-design holds, so the planner, the implementer and the reviewers read it as before.
 func TestTheUIDesignStageRunsForUIRealmsOnlyAndThePlannerReadsIt(t *testing.T) {
 	g := loadGraph(t)
-	if g.Index("ui-design") < 0 {
-		t.Fatal("the graph has no ui-design node")
+	for _, id := range []string{"ui-outline", "ui-recipes", "ui-design"} {
+		if g.Index(id) < 0 {
+			t.Fatalf("the graph has no %s node", id)
+		}
+		if g.Index(id) < g.Index("spec-gate") || g.Index(id) > g.Index("plan") {
+			t.Errorf("%s comes after the spec gate and before the plan", id)
+		}
 	}
-	ui := g.Nodes[g.Index("ui-design")]
-	if ui.Kind != schema.KindAgent || ui.When != schema.WhenUIRealm || ui.Role != "planner" || !ui.Scratch || ui.Prompt != "prompts/ui-design.md" {
-		t.Errorf("ui-design = %+v; want a scratch planner that runs for a UI realm only", ui)
+	if !(g.Index("ui-outline") < g.Index("ui-recipes") && g.Index("ui-recipes") < g.Index("ui-design")) {
+		t.Error("the UI design runs the outline, then the recipes, then the screens")
 	}
-	if g.Index("ui-design") < g.Index("spec-gate") || g.Index("ui-design") > g.Index("plan") {
-		t.Error("ui-design comes after the spec gate and before the plan")
+	outline, recipes := g.Nodes[g.Index("ui-outline")], g.Nodes[g.Index("ui-recipes")]
+	for _, n := range []schema.Node{outline, recipes} {
+		if n.Kind != schema.KindAgent || n.When != schema.WhenUIRealm || n.Role != "planner" || !n.Scratch || n.Repo != "" {
+			t.Errorf("%s = %+v; want a scratch planner that runs for a UI realm only", n.ID, n)
+		}
 	}
+	if outline.Prompt != "prompts/ui-outline.md" || recipes.Prompt != "prompts/ui-recipes.md" {
+		t.Errorf("prompts = %q, %q", outline.Prompt, recipes.Prompt)
+	}
+	fan := g.Nodes[g.Index("ui-design")]
+	if fan.Kind != schema.KindFanout || fan.Over != "ui-outline" || fan.Assemble != string(schema.ContractUI) || fan.Parallel != 1 || fan.Attempts < 2 || len(fan.Body) != 1 {
+		t.Fatalf("ui-design = %+v; want a fanout over the outline, assembling ygg.ui/v1, one session at a time, with attempts", fan)
+	}
+	screen := fan.Body[0]
+	if screen.ID != "ui-screen" || screen.Kind != schema.KindAgent || !screen.Scratch || screen.Role != "designer" || screen.Prompt != "prompts/ui-screen.md" || screen.When != "" {
+		t.Errorf("the body = %+v; want the scratch designer ui-screen", screen)
+	}
+	// Every session of the stage is bounded by tokens and turns; the screen's limits are for one session (spec §7.4).
+	for _, n := range []schema.Node{outline, recipes, screen} {
+		if n.MaxTokens <= 0 || n.MaxTurns <= 0 || n.Timeout <= 0 {
+			t.Errorf("%s sets max_tokens %d, max_turns %d, timeout %v; each needs all three", n.ID, n.MaxTokens, n.MaxTurns, time.Duration(n.Timeout))
+		}
+	}
+	// Only the stage reads the design input, and only its outline carries the earlier designs whole; the screen session
+	// is given its own earlier screen by Odin.
 	for _, n := range g.All() {
-		if n.ID != "ui-design" && (n.When != "" || slices.Contains(n.Input, schema.SourceDesignInput)) {
-			t.Errorf("%s: only ui-design has a condition and reads the design input", n.ID)
+		if !strings.HasPrefix(n.ID, "ui-") && (n.When != "" || slices.Contains(n.Input, schema.SourceDesignInput)) {
+			t.Errorf("%s: only the UI design stage has a condition and reads the design input", n.ID)
 		}
 	}
 	if !slices.Contains(g.Nodes[g.Index("plan")].Input, "ui-design") {
 		t.Error("the planner does not read the UI design")
+	}
+}
+
+// No graph of the pack gives one agent session the whole ygg.ui/v1 (spec §4.2): the single session of 2026-12-06 spent
+// its tokens reasoning before it wrote anything, and a design is the join of the stages' answers.
+func TestNoGraphGivesTheWholeUIDesignToOneSession(t *testing.T) {
+	var graphs int
+	for _, name := range names(t, ".") {
+		if _, err := os.Stat(filepath.Join(name, "pack.yaml")); err != nil {
+			continue
+		}
+		graphs++
+		g, err := schema.LoadGraph(filepath.Join(name, "graph.yaml"))
+		if err != nil {
+			t.Errorf("LoadGraph(%s) = %v", name, err)
+			continue
+		}
+		for _, n := range g.All() {
+			if n.Kind == schema.KindAgent && n.Output == string(schema.ContractUI) {
+				t.Errorf("%s: node %s is one agent that gives ygg.ui/v1; the UI design is an outline, recipes and a fanout over the screens", name, n.ID)
+			}
+		}
+	}
+	if graphs == 0 {
+		t.Error("no folder holds a pack")
 	}
 }
 
@@ -172,8 +224,8 @@ func TestTheUIGateStandsBetweenTheUIDesignAndItsPublication(t *testing.T) {
 	if i < 0 {
 		t.Fatal("the graph has no ui-gate node")
 	}
-	if n := g.Nodes[i]; n.Kind != schema.KindGate || n.Gate != gungnir.GateUI || n.Reruns != "ui-design" {
-		t.Errorf("ui-gate = %+v; want the ui approval point, which designs again on a rejection", n)
+	if n := g.Nodes[i]; n.Kind != schema.KindGate || n.Gate != gungnir.GateUI || n.Reruns != "ui-outline" {
+		t.Errorf("ui-gate = %+v; want the ui approval point, which designs again from the outline on a rejection", n)
 	}
 	if i != g.Index("ui-design")+1 || i != g.Index("ui-docs")-1 || i > g.Index("plan") {
 		t.Error("ui-gate comes right after ui-design and before ui-docs, ahead of the plan")
@@ -240,7 +292,7 @@ func TestEveryPromptIsUsedAndEveryPromptTheGraphNamesIsThere(t *testing.T) {
 		}
 	}
 	for r := range roles {
-		if !slices.Contains([]string{"planner", "implementer", "reviewer", "retrospective"}, r) {
+		if !slices.Contains([]string{"planner", "designer", "implementer", "reviewer", "retrospective"}, r) {
 			t.Errorf("the graph uses the role %q, which an operator's factory.yaml is not told to define", r)
 		}
 	}
@@ -308,7 +360,9 @@ func TestTheGraphDeclaresEveryNodesTypes(t *testing.T) {
 		"design":          {[]string{"brief", "decisions", "rejection", "date"}, "ygg.design/v1"},
 		"spec":            {[]string{"design", "decisions", "brief", "rejection", "refusal", "date"}, "ygg.spec/v1"},
 		"conformance":     {[]string{"spec", "design", "decisions"}, "ygg.conformance/v1"},
-		"ui-design":       {[]string{"spec", "design_input", "earlier_ui", "decisions", "rejection", "date"}, "ygg.ui/v1"},
+		"ui-outline":      {[]string{"spec", "design_input", "earlier_ui", "decisions", "rejection", "date"}, "ygg.ui-outline/v1"},
+		"ui-recipes":      {[]string{"spec", "design_input", "earlier_ui", "ui-outline", "rejection"}, "ygg.ui-recipes/v1"},
+		"ui-screen":       {[]string{"design_input", "ui-outline", "ui-recipes", "earlier_ui", "rejection", "date"}, "ygg.ui-screen/v1"},
 		"plan":            {[]string{"spec", "design", "decisions", "ui-design", "rejection", "refusal", "date"}, "ygg.plan/v1"},
 		"reuse-review":    {[]string{"plan", "spec", "rejection"}, "ygg.reuse-review/v1"},
 		"implement":       {[]string{"task", "ui-design", "open_findings", "check_results", "rejection", "refusal"}, "ygg.implement/v1"},
@@ -340,12 +394,17 @@ func TestTheGraphDeclaresEveryNodesTypes(t *testing.T) {
 	}
 	// A kind that declares neither is not an agent, a loop or a reviewer.
 	for id, d := range by {
-		if _, ok := want[id]; !ok && (len(d.input) > 0 || d.output != "") {
+		if _, ok := want[id]; !ok && (len(d.input) > 0 || d.output != "") && id != "ui-design" {
 			t.Errorf("%s declares input %v and output %q; it is not an agent, a loop or a reviewer", id, d.input, d.output)
 		}
 	}
 	// The secret scan stops a publish and re-runs the node it publishes with a rejection (the founder's decision), and a
 	// plan goes back to its planner with a refusal.
+	// A fanout joins the answers of its body, so the body declares the rejection the secret scan's re-run carries.
+	by["ui-design"] = decl{by["ui-screen"].input, by["ui-design"].output}
+	if by["ui-design"].output != "ygg.ui/v1" {
+		t.Errorf("ui-design outputs %q, want ygg.ui/v1", by["ui-design"].output)
+	}
 	for _, n := range g.All() {
 		if n.Kind == schema.KindPublish && !slices.Contains(by[n.From].input, schema.SourceRejection) {
 			t.Errorf("%s publishes %s, which does not declare rejection for the secret scan's re-run", n.ID, n.From)
