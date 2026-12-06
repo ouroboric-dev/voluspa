@@ -7,15 +7,11 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"errors"
-	"go/ast"
-	"go/parser"
-	"go/token"
 	"io"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -718,79 +714,30 @@ func TestTheScreenPromptExampleFollowsItsOwnVocabulary(t *testing.T) {
 	}
 }
 
-// The vocabulary is Odin's (internal/uipage), which no other repo can import. Where Odin's source is at hand (the
-// umbrella's sibling folder, or ODIN_UIPAGE), the prompt's lists must be the source's. Until Odin exports them, this
-// is the only link between the two.
-func TestTheScreenPromptVocabularyIsOdinsWhereOdinIsAtHand(t *testing.T) {
-	src := os.Getenv("ODIN_UIPAGE")
-	if src == "" {
-		src = filepath.Join("..", "odin", "internal", "uipage", "uipage.go")
-	}
-	if _, err := os.Stat(src); err != nil {
-		t.Skipf("no Odin source at %s: set ODIN_UIPAGE to odin/internal/uipage/uipage.go", src)
-	}
-	file, err := parser.ParseFile(token.NewFileSet(), src, nil, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want, wantEvery := map[string][]string{}, []string{}
-	str := func(e ast.Expr) string { s, _ := strconv.Unquote(e.(*ast.BasicLit).Value); return s }
-	for _, decl := range file.Decls {
-		g, ok := decl.(*ast.GenDecl)
-		if !ok {
-			continue
-		}
-		for _, spec := range g.Specs {
-			v, ok := spec.(*ast.ValueSpec)
-			if !ok || len(v.Names) != 1 || len(v.Values) != 1 {
-				continue
-			}
-			lit, ok := v.Values[0].(*ast.CompositeLit)
-			if !ok {
-				continue
-			}
-			switch v.Names[0].Name {
-			case "elements":
-				for _, el := range lit.Elts {
-					kv := el.(*ast.KeyValueExpr)
-					var attrs []string
-					if c, ok := kv.Value.(*ast.CompositeLit); ok {
-						for _, a := range c.Elts {
-							attrs = append(attrs, str(a))
-						}
-					}
-					want[str(kv.Key)] = attrs
-				}
-			case "every":
-				for _, el := range lit.Elts {
-					wantEvery = append(wantEvery, str(el))
-				}
-			}
-		}
-	}
-	if len(want) == 0 || len(wantEvery) == 0 {
-		t.Fatalf("%s holds no elements or no every list: the test has to follow the source", src)
-	}
+// The vocabulary is the one Odin's join enforces, which gungnir exports (schema.PrototypeElements and
+// schema.PrototypeAttributes): the prompt's lists must be those, so this runs in CI.
+func TestTheScreenPromptVocabularyIsGungnirs(t *testing.T) {
+	want, wantEvery := schema.PrototypeElements(), schema.PrototypeAttributes()
 	got, every := vocabulary(t)
 	if len(got) != len(want) {
-		t.Errorf("the prompt lists %d elements, Odin %d", len(got), len(want))
+		t.Errorf("the prompt lists %d elements, gungnir %d", len(got), len(want))
 	}
 	for name, attrs := range want {
 		g, ok := got[name]
 		if !ok {
-			t.Errorf("the prompt does not list <%s>, which Odin allows", name)
+			t.Errorf("the prompt does not list <%s>, which gungnir allows", name)
 			continue
 		}
 		if !slices.Equal(slices.Sorted(slices.Values(g)), slices.Sorted(slices.Values(attrs))) {
-			t.Errorf("<%s>: the prompt lists %v, Odin %v", name, g, attrs)
+			t.Errorf("<%s>: the prompt lists %v, gungnir %v", name, g, attrs)
 		}
 	}
 	for name := range got {
 		if _, ok := want[name]; !ok {
-			t.Errorf("the prompt lists <%s>, which Odin does not allow", name)
+			t.Errorf("the prompt lists <%s>, which gungnir does not allow", name)
 		}
 	}
 	if !slices.Equal(slices.Sorted(slices.Values(every)), slices.Sorted(slices.Values(wantEvery))) {
-		t.Errorf("every element takes %v in the prompt, %v in Odin", every, wantEvery)
+		t.Errorf("every element takes %v in the prompt, %v in gungnir", every, wantEvery)
 	}
 }
