@@ -67,6 +67,12 @@ Each task is one object. This is a task, with the placeholders in angle brackets
   and puts into its text what the builder needs from the design: the screen's layout, sections and states, the base
   components it uses, and the recipe of each of the product's own components it builds, whole. A component comes
   before the first screen that uses it.
+- **A component the product has unchanged is not built again.** Your input `ui-design` may hold a section
+  "compared_with_earlier_designs". Make no task only to build a component it lists under "Unchanged components,
+  whose recipe equals the earlier one:". The first task that uses it says to use the leaf's component, and to build
+  it from the recipe, which you put into its text whole, only when the leaf lacks it: an approved design may not
+  have been built. The folder named beside a component is only where it was described. Without that section, or
+  where that list says None, this rule changes nothing.
 - **Tests belong to tasks.** Do not make a task of "write tests". Each task has its own, written first.
 - **Security is part of every task** that touches it: who may do this, how the server checks it, what
   happens when someone else asks for it.

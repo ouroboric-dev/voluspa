@@ -61,14 +61,15 @@ nodes:
     from: spec
     to: docs
   # The UI design runs only when the spec names a leaf of a UI realm (spec §4.2); a run with none skips it, and its
-  # publication.
+  # publication. It is the only node given the project's earlier UI designs (earlier_ui); the later sessions get
+  # what it keeps and changes of them inside their ui-design input.
   - id: ui-design
     kind: agent
     role: planner
     prompt: prompts/ui-design.md
     scratch: true
     when: ui-realm
-    input: [spec, design_input, decisions, rejection, date]
+    input: [spec, design_input, earlier_ui, decisions, rejection, date]
     output: ygg.ui/v1
     max_turns: 60
     timeout: 45m
