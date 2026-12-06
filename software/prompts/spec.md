@@ -34,7 +34,9 @@ considerations**; **Testing approach**; **Decisions** (each a decision, a reason
 - Every feature of the design has acceptance criteria here, each one testable by a program or a person
   without asking you what it meant. Name inputs and outputs: paths, fields, status codes, messages.
 - *Interfaces and contracts*: give the API's routes with methods, request and response fields, status codes
-  and errors, in enough detail that two people could build the two sides apart and have them fit.
+  and errors, in enough detail that two people could build the two sides apart and have them fit. Where what a user
+  sees or may do depends on a rule (who may download, say), the contract sends the answer in the response (such as
+  `canDownload`), so that the web app does not work it out, and the server enforces the same rule on the request.
 - *Security considerations*: who may do what, how that is checked on the server, what is stored about
   people, what is never stored, how files and keys are named, which limits stop abuse.
 - Do not add anything the design does not ask for.

@@ -44,6 +44,14 @@ the tokens the recipe names. A difference of looks is not taste: the owner chose
 difference you can point at in the code. Name in `notes` any screen you could not judge from the code; the missing
 picture alone is no reason to answer `blocked`.
 
+## The screen model
+
+This section is only for a leaf that holds `screen-model.md` at its root. If it does not, skip this section.
+
+If it does, read that file and check the change against its section "For reviewers": a break is a finding,
+**major**. Where the web app needs a rule that the API does not answer, a task in this leaf cannot add it: name it
+in `notes`.
+
 ## How to report
 
 Your answer is the contract `ygg.review/v1`, in the form "Your answer" below gives. Every finding has a location (`file:line`) and a claim in plain words: the case that goes wrong, what

@@ -17,14 +17,18 @@ The graph library: one folder per graph, with its stage prompts.
 - Holds `software`, 0.1.0: the graph of a software product (spec §4.2) and the prompts of its planning stages and
   its three reviewers. It moved here from `midgard-react` with its prompts byte for byte.
 - The `ui-design` stage (change product-ui-from-design-system) runs after the spec only when the spec names a
-  leaf of a UI realm (`when: ui-realm`). A scratch planner reads the spec, the owner's decisions and the run's
-  design input, and returns `ygg.ui/v1`; `ui-docs` publishes `ui.md` and one prototype page for each screen, and
+  leaf of a UI realm (`when: ui-realm`). A scratch planner reads the spec, the owner's decisions, the run's
+  design input and the product's earlier UI designs (`earlier_ui`, change screen-model; the only node that declares
+  it), and returns `ygg.ui/v1`; `ui-docs` publishes `ui.md` and one prototype page for each screen, and
   the planner reads them. Between the two is the `ui` approval point (`ui-gate`): it stops in every mode, a person
   reviews the prototypes with `ygg review`, and what they choose there is written into `ui.md`. A rejection
   designs again, and a run that skipped the UI design skips the gate.
 - In each task, the implementer and the spec-compliance and quality reviewers declare `ui-design` too: in a leaf
   of a UI realm Odin gives them `ui.md` and the prototypes there for the session. The reviewers compare each screen
   of the task with its prototype from the code: no screenshot of a built screen is captured yet.
+- The `spec` prompt asks the contract to send rules such as `canDownload`; the `plan` prompt makes no task only to
+  build a component Odin lists as unchanged from an earlier design; the quality reviewer checks a leaf that holds
+  `screen-model.md` against its section "For reviewers" (change screen-model).
 - `software` declares `design_input: true`: a run of it takes `ygg run --design DIR`, and is refused without one.
 - A run names its graph with `--graph`; a project pins it in `umbrella.yaml`. A leaf's implementer prompt,
   template, stack and checks stay in the leaf's realm.
