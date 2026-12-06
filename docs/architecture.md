@@ -16,13 +16,19 @@ The graph library: one folder per graph, with its stage prompts.
   `graph.yaml` and the `prompts/` the graph names, and no recipe (no checks, leaf, sandbox or services).
 - Holds `software`, 0.1.0: the graph of a software product (spec §4.2) and the prompts of its planning stages and
   its three reviewers. It moved here from `midgard-react` with its prompts byte for byte.
-- The `ui-design` stage (change product-ui-from-design-system) runs after the spec only when the spec names a
-  leaf of a UI realm (`when: ui-realm`). A scratch planner reads the spec, the owner's decisions, the run's
-  design input and the product's earlier UI designs (`earlier_ui`, change screen-model; the only node that declares
-  it), and returns `ygg.ui/v1`; `ui-docs` publishes `ui.md` and one prototype page for each screen, and
-  the planner reads them. Between the two is the `ui` approval point (`ui-gate`): it stops in every mode, a person
-  reviews the prototypes with `ygg review`, and what they choose there is written into `ui.md`. A rejection
-  designs again, and a run that skipped the UI design skips the gate.
+- The UI design (change ui-design-per-screen) runs after the spec only when the spec names a leaf of a UI realm
+  (`when: ui-realm`), in three stages. `ui-outline`, a scratch planner, reads the spec, the owner's decisions, the
+  run's design input and the product's earlier UI designs (`earlier_ui`, change screen-model; the only nodes that
+  declare it) and returns `ygg.ui-outline/v1`: the screens, their addresses and flows, and the components they use.
+  `ui-recipes`, another planner, returns `ygg.ui-recipes/v1`: one recipe for each component. `ui-design`, a
+  `fanout` node, then runs its body `ui-screen` once for each screen of the outline, in the role `designer` (so
+  the screens' reasoning is set in `factory.yaml` apart from the planner's), and each answer is `ygg.ui-screen/v1`.
+  Odin joins the answers into `ygg.ui/v1` and checks the whole. The shipped graph sets `parallel: 1`: one screen at
+  a time. Each stage sets `max_tokens` and `max_turns`; for the screens they are the limits of one session.
+  `ui-docs` publishes `ui.md` and one prototype page for each screen, and the planner reads them. Between the two
+  is the `ui` approval point (`ui-gate`): it stops in every mode, a person reviews the prototypes with
+  `ygg review`, and what they choose there is written into `ui.md`. A rejection designs again from `ui-outline`,
+  and a run that skipped the UI design skips the gate.
 - In each task, the implementer and the spec-compliance and quality reviewers declare `ui-design` too: in a leaf
   of a UI realm Odin gives them `ui.md` and the prototypes there for the session. The reviewers compare each screen
   of the task with its prototype from the code: no screenshot of a built screen is captured yet.
