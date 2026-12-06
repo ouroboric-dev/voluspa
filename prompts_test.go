@@ -5,10 +5,17 @@ package voluspa
 
 import (
 	"encoding/json"
+	"encoding/xml"
+	"errors"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -392,7 +399,7 @@ func TestTheUIDesignPromptsSayWhatToWriteAndFromWhat(t *testing.T) {
 		"design/reference/components.css", "sample content", "no client data")
 	for _, name := range []string{"ui-outline.md", "ui-recipes.md", "ui-screen.md"} {
 		holds(t, name, "Think briefly", "within your first", "turns", "even if it is rough")
-		if n := len(prompt(t, name)); n > 6<<10 {
+		if n := len(prompt(t, name)); n > 8<<10 {
 			t.Errorf("%s is %d bytes; a prompt of this stage is short, so the session writes early", name, n)
 		}
 	}
@@ -586,4 +593,204 @@ func TestTheQualityReviewerReadsTheLeafsScreenModel(t *testing.T) {
 	holds(t, "reviewer-quality.md",
 		"## The screen model", "holds `screen-model.md` at its root", "If it does not, skip this section",
 		`its section "For reviewers"`, "a break is a finding, **major**", "a rule that the API does not answer", "in `notes`")
+}
+
+// vocabulary reads the prototype vocabulary of the screen prompt: the elements that take no attribute of their own, the
+// elements that take some, and the attributes every element takes (data-* and aria-* are always allowed).
+func vocabulary(t *testing.T) (elements map[string][]string, every []string) {
+	t.Helper()
+	elements = map[string][]string{}
+	var plain, own, all string
+	// A bullet may wrap onto lines that start with two spaces.
+	text := regexp.MustCompile(`\n  +`).ReplaceAllString(prompt(t, "ui-screen.md"), " ")
+	for _, line := range strings.Split(text, "\n") {
+		switch {
+		case strings.HasPrefix(line, "- Elements with no attribute of their own:"):
+			plain = line
+		case strings.HasPrefix(line, "- Elements with attributes of their own:"):
+			own = line
+		case strings.HasPrefix(line, "- Every element also takes:"):
+			all = line
+		}
+	}
+	if plain == "" || own == "" || all == "" {
+		t.Fatal("the screen prompt lists no elements, or no attributes of the elements, or none that every element takes")
+	}
+	for _, m := range regexp.MustCompile("`([a-z0-9]+)`").FindAllStringSubmatch(plain, -1) {
+		elements[m[1]] = nil
+	}
+	for _, m := range regexp.MustCompile("`([A-Za-z0-9]+)` \\(([^)]*)\\)").FindAllStringSubmatch(own, -1) {
+		elements[m[1]] = strings.Split(strings.ReplaceAll(m[2], " ", ""), ",")
+	}
+	for _, m := range regexp.MustCompile("`([a-z*-]+)`").FindAllStringSubmatch(all, -1) {
+		if !strings.Contains(m[1], "*") {
+			every = append(every, m[1])
+		}
+	}
+	return elements, every
+}
+
+// The screen session cannot see the rules Odin's join enforces on a prototype (paid dry run of 2026-12-06: six of nine
+// screens were sent back, and `client` three times, for <form>, autocomplete, inputmode, maxlength, a data-part root and
+// a listed component the page did not show). The prompt states them.
+func TestTheScreenPromptStatesThePrototypeVocabulary(t *testing.T) {
+	elements, every := vocabulary(t)
+	for _, name := range []string{"div", "h1", "h6", "main", "figure", "time", "svg", "path", "td", "textarea"} {
+		if _, ok := elements[name]; !ok {
+			t.Errorf("the screen prompt does not list the element <%s>", name)
+		}
+	}
+	for _, bad := range []string{"form", "fieldset", "script", "style", "link", "iframe", "html", "body"} {
+		if _, ok := elements[bad]; ok {
+			t.Errorf("the screen prompt allows <%s>, which a prototype may not use", bad)
+		}
+	}
+	if !slices.Equal(elements["input"], []string{"type", "name", "value", "placeholder", "checked", "disabled", "readonly", "required"}) {
+		t.Errorf("input takes %v", elements["input"])
+	}
+	for _, want := range []string{"class", "id", "role", "title", "tabindex", "lang", "hidden"} {
+		if !slices.Contains(every, want) {
+			t.Errorf("the screen prompt does not say that every element takes %s", want)
+		}
+	}
+	holds(t, "ui-screen.md",
+		"Anything else is refused", "`<form>`", "`autocomplete`", "`inputmode`", "`maxlength`", "a field is an `<input>` with no form around it",
+		"`data-*` and `aria-*`",
+		"The element that carries `data-component` is the component's root: never write `data-part=\"root\"`",
+		"`data-part` only inside a product component, and only a part that its recipe in `ui-recipes` names",
+		"A base component has no parts",
+		"Show every product component the screen lists in `product_components` in the prototype of the screen itself, as `data-component`",
+		"Name no product component the screen does not list",
+		"`button`, `link`, `field`, `card`, `message`, `navigation`, `image`, `icon`")
+}
+
+// The prototype the screen prompt shows follows the vocabulary the prompt states: its elements and attributes are on the
+// lists, it is well-formed XHTML, and a part sits inside a component and is never the root.
+func TestTheScreenPromptExampleFollowsItsOwnVocabulary(t *testing.T) {
+	elements, every := vocabulary(t)
+	var page string
+	for _, b := range blocks(prompt(t, "ui-screen.md")) {
+		if strings.Contains(b, "data-component") {
+			page = b
+		}
+	}
+	d := xml.NewDecoder(strings.NewReader("<body>" + page + "</body>"))
+	d.Entity = xml.HTMLEntity
+	var open []bool // for each open element, whether it is a component
+	for {
+		tok, err := d.Token()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			t.Fatalf("the example prototype is not well-formed XHTML: %v", err)
+		}
+		switch x := tok.(type) {
+		case xml.StartElement:
+			if len(open) == 0 {
+				open = append(open, false)
+				continue
+			}
+			allowed, ok := elements[x.Name.Local]
+			if !ok {
+				t.Errorf("the example uses <%s>, which its vocabulary does not list", x.Name.Local)
+			}
+			component := false
+			for _, a := range x.Attr {
+				k := a.Name.Local
+				switch {
+				case slices.Contains(allowed, k), slices.Contains(every, k), strings.HasPrefix(k, "data-"), strings.HasPrefix(k, "aria-"):
+				default:
+					t.Errorf("the example gives <%s> the attribute %s, which its vocabulary does not list", x.Name.Local, k)
+				}
+				if k == "data-part" && !slices.Contains(open, true) {
+					t.Errorf("the example has data-part=%q outside any component", a.Value)
+				}
+				if k == "data-part" && a.Value == "root" {
+					t.Error("the example writes data-part=\"root\"; the component's element is its root")
+				}
+				component = component || k == "data-component"
+			}
+			open = append(open, component)
+		case xml.EndElement:
+			open = open[:len(open)-1]
+		}
+	}
+}
+
+// The vocabulary is Odin's (internal/uipage), which no other repo can import. Where Odin's source is at hand (the
+// umbrella's sibling folder, or ODIN_UIPAGE), the prompt's lists must be the source's. Until Odin exports them, this
+// is the only link between the two.
+func TestTheScreenPromptVocabularyIsOdinsWhereOdinIsAtHand(t *testing.T) {
+	src := os.Getenv("ODIN_UIPAGE")
+	if src == "" {
+		src = filepath.Join("..", "odin", "internal", "uipage", "uipage.go")
+	}
+	if _, err := os.Stat(src); err != nil {
+		t.Skipf("no Odin source at %s: set ODIN_UIPAGE to odin/internal/uipage/uipage.go", src)
+	}
+	file, err := parser.ParseFile(token.NewFileSet(), src, nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, wantEvery := map[string][]string{}, []string{}
+	str := func(e ast.Expr) string { s, _ := strconv.Unquote(e.(*ast.BasicLit).Value); return s }
+	for _, decl := range file.Decls {
+		g, ok := decl.(*ast.GenDecl)
+		if !ok {
+			continue
+		}
+		for _, spec := range g.Specs {
+			v, ok := spec.(*ast.ValueSpec)
+			if !ok || len(v.Names) != 1 || len(v.Values) != 1 {
+				continue
+			}
+			lit, ok := v.Values[0].(*ast.CompositeLit)
+			if !ok {
+				continue
+			}
+			switch v.Names[0].Name {
+			case "elements":
+				for _, el := range lit.Elts {
+					kv := el.(*ast.KeyValueExpr)
+					var attrs []string
+					if c, ok := kv.Value.(*ast.CompositeLit); ok {
+						for _, a := range c.Elts {
+							attrs = append(attrs, str(a))
+						}
+					}
+					want[str(kv.Key)] = attrs
+				}
+			case "every":
+				for _, el := range lit.Elts {
+					wantEvery = append(wantEvery, str(el))
+				}
+			}
+		}
+	}
+	if len(want) == 0 || len(wantEvery) == 0 {
+		t.Fatalf("%s holds no elements or no every list: the test has to follow the source", src)
+	}
+	got, every := vocabulary(t)
+	if len(got) != len(want) {
+		t.Errorf("the prompt lists %d elements, Odin %d", len(got), len(want))
+	}
+	for name, attrs := range want {
+		g, ok := got[name]
+		if !ok {
+			t.Errorf("the prompt does not list <%s>, which Odin allows", name)
+			continue
+		}
+		if !slices.Equal(slices.Sorted(slices.Values(g)), slices.Sorted(slices.Values(attrs))) {
+			t.Errorf("<%s>: the prompt lists %v, Odin %v", name, g, attrs)
+		}
+	}
+	for name := range got {
+		if _, ok := want[name]; !ok {
+			t.Errorf("the prompt lists <%s>, which Odin does not allow", name)
+		}
+	}
+	if !slices.Equal(slices.Sorted(slices.Values(every)), slices.Sorted(slices.Values(wantEvery))) {
+		t.Errorf("every element takes %v in the prompt, %v in Odin", every, wantEvery)
+	}
 }
