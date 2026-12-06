@@ -43,8 +43,17 @@ with `check`, then submit the file with `submit`.
 1. **Screens.** One entry for each screen: its id (lower case, joined by dashes), its name, what a user does
    there, its layout on a phone and on a wide screen, its sections (what each holds, and what it shows when it is
    empty, loading or failing), the base components it uses, and the product's own components it uses.
+   Each screen has an `address`: a path of the app that shows it, with sample values in place of parameters. Each
+   screen has its own, so no two screens share an address.
 2. **Flows.** the flows between the screens: for each step, the screen it starts on, the screen it reaches, and
    what the user does.
+   - An address starts with one `/`, holds concrete sample values and not parameters, and may hold a query. It
+     never starts with `//` or `/api`, and is never `/styleguide`. It is at most 200 characters from
+     `A-Z a-z 0-9 . _ ~ - / ? = &`.
+   - A screen may have at most 2 `states`. A state is a failure that the screen shows as it loads. Give one only for a
+     failure that the spec names as part of the product: never for any other failure, and never for an empty or a
+     loading screen. A state has an id, a name, a `requirement` with the spec's own words that call for it, and its own
+     `prototype`, written under the rules below.
 3. **The product's own components**, such as a photo grid or a viewer. Make one only when no base component does
    the job. A component is a recipe: for each part and state, the tokens it uses. The part `root` is the component
    itself. `tokens` holds what the design system decides (colour, face, size, spacing, corners, depth, motion),
