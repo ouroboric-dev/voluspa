@@ -54,9 +54,38 @@ system's stylesheets and the recipes.
 - Show the screen as a user meets it. Where an empty list or an error matters, show it too, in a section below.
 - Each state of the outline has its own prototype: the page as the failure leaves it.
 
+### What Odin accepts
+
+Odin reads each prototype as a tree and refuses what is not on these lists, and you are sent back to write it again.
+`check` does not run this test, so keep to the lists as you write.
+
+- Elements with no attribute of their own: `div`, `span`, `p`, `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `ul`, `li`, `dl`,
+  `dt`, `dd`, `nav`, `header`, `main`, `footer`, `section`, `article`, `aside`, `figure`, `figcaption`, `strong`,
+  `em`, `small`, `br`, `hr`, `table`, `caption`, `thead`, `tbody`, `tr`.
+- Elements with attributes of their own: `a` (href), `img` (src, alt, width, height), `button` (type, disabled),
+  `label` (for), `input` (type, name, value, placeholder, checked, disabled, readonly, required), `textarea` (name,
+  placeholder, rows, disabled, readonly, required), `select` (name, disabled, required), `option` (value, selected,
+  disabled), `ol` (start), `time` (datetime), `th` (colspan, rowspan, scope), `td` (colspan, rowspan), `svg` (viewBox,
+  width, height, focusable), `path` (d).
+- Every element also takes: `class`, `id`, `role`, `title`, `tabindex`, `lang`, `hidden`, and any `data-*` and `aria-*`.
+- Anything else is refused: `<form>` (a field is an `<input>` with no form around it), `<fieldset>`, `<b>`, `<i>`,
+  `<code>`, `<pre>` and every other element; `autocomplete`, `inputmode`, `maxlength`, `pattern`, `min`, `max`,
+  `step`, `target` and every other attribute. `<br/>`, `<hr/>`, `<img/>` and `<input/>` hold nothing.
+- The base components are `button`, `link`, `field`, `card`, `message`, `navigation`, `image`, `icon`. Any other
+  `data-component` is a product component: one recipe of `ui-recipes`, and one your screen lists.
+- The element that carries `data-component` is the component's root: never write `data-part="root"`. Use
+  `data-part` only inside a product component, and only a part that its recipe in `ui-recipes` names. A base
+  component has no parts.
+- Show every product component the screen lists in `product_components` in the prototype of the screen itself, as
+  `data-component`. Name no product component the screen does not list.
+
 ```html
 <main data-component="photo-grid">
-  <figure data-part="tile"><img class="ds-image" data-variant="rounded" src="placeholder.svg" alt="Sample photo"/></figure>
+  <h1>Summer weddings</h1>
+  <figure data-part="tile"><img class="ds-image" data-variant="rounded" src="placeholder.svg" alt="Sample photo"/><figcaption>Example Studio</figcaption></figure>
+  <label for="q">Search</label>
+  <input id="q" type="text" name="q" placeholder="Search photos"/>
+  <a href="#top">Back to top</a>
 </main>
 ```
 
