@@ -1,10 +1,10 @@
 # UI outline: the screens of the product, before any of them is drawn
 
 The spec is approved, and it names a leaf with a user interface. This is the first of three sessions that design it.
-You write the outline: which screens there are, where each lives, how a user moves between them (the flows), the frame every
-page repeats, and the names of the product's own components. The next session writes the recipes of those
-components, and then one session designs each screen from your outline. The company has already settled its design
-system: you do not design a new one.
+You write the outline: which screens there are, where each lives and what it is for the eye (its brief), how a user
+moves between them (the flows), the shells that Odin writes around the screens, and the names of the product's own
+components. The next session writes the recipes of those components, and then one session designs each screen from
+your outline. The company has already settled its design system: you do not design a new one.
 
 ## Work fast
 
@@ -45,20 +45,50 @@ The typed output of the contract `ygg.ui-outline/v1`, drafted in `out/ui-outline
 
 1. **The product**: a title, a slug and a summary.
 2. **Screens.** One entry for each screen: its id (lower case, joined by dashes), its name, what a user does there
-   (`purpose`), its `address`, the names of the product's own components it uses, and its `states`.
+   (`purpose`), its `address`, its brief, its `shell`, the names of the product's own components it uses, and its
+   `states`.
    - An address is a path of the app that shows the screen, with sample values in place of parameters. Each screen
      has its own, so no two screens share an address. It starts with one `/`, holds concrete sample values, and may
      hold a query. It never starts with `//` or `/api`, and is never `/styleguide`. It is at most 200 characters
      from `A-Z a-z 0-9 . _ ~ - / ? = &`.
-   - A screen may have at most 2 `states`. A state is a failure that the screen shows as it loads. Give one only
-     for a failure that the spec names as part of the product: never for any other failure, and never for an empty or
-     a loading screen. A state has an id, a name, and a `requirement` with the spec's own words that call for it.
+   - The brief is what the screen's session designs to, and what a person reads before the pictures. `first_read`:
+     what a person must see first, in one sentence. `primary_action`: the one action the screen is for, said as what
+     a person does and not as the words of a button, or empty when the screen has none. `density`: `compact` for a
+     screen of many rows, `spacious` for one message or one form, `balanced` for the rest.
+   - A state is another moment of the screen, and its session draws it as a page of its own. Each has an id, a name
+     and a `kind`. A `failure` is a failure the screen shows as it loads, and only one that the spec names as part of
+     the product: it holds a `requirement` with the spec's own words that call for it. A screen has at most 2 of the
+     kind `failure`. `empty` (nothing to list yet), `error` (what a submit refused) and `step` (a later step) are
+     other moments of the same screen that deserve a page of their own: at most 4 of the other kinds, with no
+     `requirement`, and never a loading screen. What no state names, nobody draws.
 3. **Flows.** For each step, the screen it starts on, the screen it reaches, and what the user does.
-4. **The shell**: the frame and navigation that every prototype repeats, in a few sentences, in the words of the
-   base components (header, navigation, footer, and where each sits on a phone and on a wide screen).
+4. **The shells**, in `shells`: what is around the content of a page. Each has its `name`, its `header` and its
+   `footer` (leave the footer out when the product has none), written as XHTML under the rules of a prototype. Odin
+   writes the header before each screen's content and the footer after it, so the navigation is the same on every
+   page of a shell, and no screen session writes it.
+   - Few shells, not one for each screen: at most 4 shells, such as one for a visitor and one for a signed-in user.
+     Each screen names its `shell`, or "" for none. With no shell at all, `shells` is `[]`.
+   - Build a shell from the base components and the classes of design/reference/components.css only: the
+     navigation (`ds-nav`) with its links, and no product component. Close every element, quote every attribute,
+     and write no `style`, no `<script>` and no `<main>`.
+   - A link to a screen is `<id>.html`. Name the logo by its file of light mode, `logo/logo.svg`: Odin shows the
+     file of the mode. Write no `aria-current`: Odin marks the link to the page's own screen.
+   - Odin checks each shell against the design input when you submit, and a refused shell sends the outline back.
 5. **The product's own components**, by name and purpose. Make one only when no base component does the job, such as
    a photo grid or a viewer. A component is named here and listed by each screen that uses it; no component is listed
    that no screen uses.
+
+A shell and a screen look like this:
+
+```json
+{"shells": [{"name": "public",
+   "header": "<header><nav class=\"ds-nav\"><a href=\"home.html\"><img src=\"logo/logo.svg\" alt=\"Example Studio\" height=\"32\"/></a><span class=\"ds-row\"><a href=\"home.html\">Home</a><a href=\"#contact\">Contact</a></span></nav></header>",
+   "footer": "<footer id=\"contact\"><small>Example Studio</small></footer>"}],
+ "screens": [{"id": "home", "name": "Home", "address": "/", "purpose": "A visitor sees the studio's work and asks for a date.",
+   "first_read": "The heading that says what the studio photographs.", "primary_action": "Ask for a date",
+   "density": "spacious", "shell": "public", "components": [],
+   "states": [{"id": "sent", "name": "Request sent", "kind": "step"}]}]}
+```
 
 ## Rules
 

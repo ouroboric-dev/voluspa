@@ -68,11 +68,12 @@ Each task is one object. This is a task, with the placeholders in angle brackets
   components it uses, and the recipe of each of the product's own components it builds, whole. A component comes
   before the first screen that uses it.
 - **A task lists the views it builds.** Your input `ui-design` gives each screen an address and may give it failure
-  states. A view is a screen's id alone, or with the id of one of its states. Give each task that builds a screen
-  each task's screens, at most 3 views, as the contract's field says. A view with a state also names the answer that
-  brings the state about: a method and a path of the contract, and a status. Every screen and every state of the
-  design is in some task. A task of a leaf with no user interface lists no screen, and no task lists a view the design
-  lacks.
+  states. The design's other states (an empty list, an error after a submit, a later step) are not given to you, and
+  a task that lists one is refused. A view is a screen's id alone, or with the id of one of its states. Give each
+  task that builds a screen each task's screens, at most 3 views, as the contract's field says. A view with a state
+  also names the answer that brings the state about: a method and a path of the contract, and a status. Every screen
+  and every state of the design is in some task. A task of a leaf with no user interface lists no screen, and no
+  task lists a view the design lacks.
 - **Examples for the routes a screen reads.** A task that gives a contract for a route that a screen reads also gives
   an example for each success answer, and for each answer that a view of the task names, so a mock can serve them.
 - **A component the product has unchanged is not built again.** Your input `ui-design` may hold a section

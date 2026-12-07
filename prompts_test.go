@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -385,7 +386,7 @@ func TestTheRetroPromptWrapsTheSkillAndAsksForEvidence(t *testing.T) {
 // sample content and no client data. Each says to write the answer early and to think briefly (the single session of
 // 2026-12-06 reasoned for ~30k tokens before its first write).
 func TestTheUIDesignPromptsSayWhatToWriteAndFromWhat(t *testing.T) {
-	holds(t, "ui-outline.md", "the flows", "the frame and navigation that every prototype repeats", "You write no layout, no section, no prototype and no recipe",
+	holds(t, "ui-outline.md", "the flows", "the shells that Odin writes around the screens", "You write no layout, no section, no prototype and no recipe",
 		"Make one only when no base component does the job", "design/reference/components.css")
 	holds(t, "ui-recipes.md", "one recipe for each product component of the outline, and no other",
 		"for each part and state of the component, the tokens it uses", "Name only tokens listed", "design/reference/components.css",
@@ -409,7 +410,8 @@ func TestTheUIDesignPromptsSayWhatToWriteAndFromWhat(t *testing.T) {
 
 // The screen prompt keeps every rule of the prototypes that the one-session prompt held (spec §9.4): XHTML, the design
 // system's classes and the given recipes only, no style, script, link or handler, the links, the pictures, sample
-// content, the empty and failing sections, a prototype for each state.
+// content, a prototype for each state. The change ui-design-quality took one away: the empty and failing sections
+// below the screen, which are states with their own page now.
 func TestTheScreenPromptKeepsEveryPrototypeRule(t *testing.T) {
 	holds(t, "ui-screen.md",
 		"Odin writes the page and loads the design system's stylesheets and the recipes",
@@ -418,12 +420,154 @@ func TestTheScreenPromptKeepsEveryPrototypeRule(t *testing.T) {
 		"No `style` attribute, no `<style>`, `<script>` or `<link>`, no event handler, nothing loaded from elsewhere",
 		"A link goes to another screen's page", "or to a place on the page (#id)", "`#existing-<id>`",
 		"the logo, or placeholder.svg", "sample content that reads like real use, and no client data", "invented names, dates and counts",
-		"Never a real person, company, address or e-mail", "Show the screen as a user meets it", "Where an empty list or an error matters",
-		"Each state of the outline has its own prototype", "Everything a finger presses", "Do not change anything under design/",
+		"Never a real person, company, address or e-mail", "Show the screen as a user first meets it",
+		"Every state of the outline's entry has its own prototype", "Everything a finger presses", "Do not change anything under design/",
 		"send `blocked` with the reason", "the screen is named")
 }
 
-// The recipe and the prototype the prompts show are ones the contracts take, and the recipe names tokens only.
+// The example design input of the tests: the classes of the reference stylesheet of "Example Studio" (the base
+// components' and gungnir's layout classes), the steps its data-gap takes, and the button variant the company chose.
+// Odin reads the first two from components.css and the variant from tokens.json.
+func designContext() schema.PrototypeContext {
+	return schema.PrototypeContext{
+		Classes:       append(schema.LayoutClasses(), "ds-btn", "ds-card", "ds-error", "ds-field", "ds-icon", "ds-image", "ds-link", "ds-message", "ds-nav"),
+		GapSteps:      []string{"1", "2", "3", "4", "5", "6"},
+		PrimaryButton: "filled",
+	}
+}
+
+// outlineExample returns the document the outline prompt shows: one shell and one screen.
+func outlineExample(t *testing.T) (shells, screens json.RawMessage) {
+	t.Helper()
+	for _, b := range blocks(prompt(t, "ui-outline.md")) {
+		var doc struct {
+			Shells, Screens json.RawMessage
+		}
+		if err := json.Unmarshal([]byte(b), &doc); err == nil && doc.Shells != nil && doc.Screens != nil {
+			return doc.Shells, doc.Screens
+		}
+	}
+	t.Fatal("the outline prompt shows no shells and screens as JSON")
+	return nil, nil
+}
+
+// Change ui-design-quality (spec §4.2): the outline asks for the brief of each screen, for the shells as markup, and
+// for the kind of each state. Each word and each number is gungnir's.
+func TestTheOutlinePromptAsksForTheBriefTheShellsAndTheKindsOfState(t *testing.T) {
+	holds(t, "ui-outline.md",
+		"`first_read`", "what a person must see first, in one sentence", "`primary_action`", "the one action the screen is for", "or empty",
+		"`density`",
+		"`shells`", "its `name`, its `header` and its `footer`", "written as XHTML under the rules of a prototype",
+		"Few shells, not one for each screen", "Each screen names its `shell`, or \"\" for none",
+		"the base components and the classes of design/reference/components.css only",
+		"A link to a screen is `<id>.html`", "Write no `aria-current`: Odin marks the link to the page's own screen",
+		"Odin checks each shell against the design input when you submit, and a refused shell sends the outline back",
+		"`kind`", "that the spec names as part of the product", "other moments of the same screen that deserve a page of their own",
+		"never a loading screen")
+	text := strings.Join(strings.Fields(prompt(t, "ui-outline.md")), " ")
+	for _, want := range append(append(schema.Densities(), schema.StateKinds()...), schema.PrototypeImages()[0]) {
+		if !strings.Contains(text, "`"+want+"`") {
+			t.Errorf("ui-outline.md does not name `%s`, which gungnir does", want)
+		}
+	}
+	for _, want := range []string{
+		fmt.Sprintf("at most %d shells", schema.MaxShells),
+		fmt.Sprintf("at most %d of the kind `%s`", schema.MaxStates, schema.StateFailure),
+		fmt.Sprintf("at most %d of the other kinds", schema.MaxDesignStates),
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("ui-outline.md lacks %q; the number is gungnir's", want)
+		}
+	}
+	for _, bad := range []string{"in a few sentences", "that every prototype repeats"} {
+		if strings.Contains(text, bad) {
+			t.Errorf("ui-outline.md still holds %q; a shell is markup now, which Odin writes around each screen", bad)
+		}
+	}
+}
+
+// The shell and the screen that the outline prompt shows are an outline the contract takes, and Odin's check of a
+// shell, with the classes of the design input, takes the header and the footer.
+func TestTheOutlinePromptExampleIsAnOutlineOdinReads(t *testing.T) {
+	shells, screens := outlineExample(t)
+	doc := `{"title": "Gallery", "slug": "gallery", "summary": "Galleries.", "shells": ` + string(shells) + `, "screens": ` + string(screens) + `, "flows": [], "components": []}`
+	o, err := schema.Decode[schema.UIOutline](schema.ContractUIOutline, []byte(doc))
+	if err != nil {
+		t.Fatalf("the example is not a valid ygg.ui-outline/v1: %v", err)
+	}
+	if len(o.Shells) != 1 || o.Shells[0].Footer == "" || len(o.Screens) != 1 {
+		t.Fatalf("the example holds %d shells and %d screens; want one shell with a footer, and one screen", len(o.Shells), len(o.Screens))
+	}
+	ctx := designContext()
+	ctx.Screens = []string{o.Screens[0].ID}
+	for _, markup := range []string{o.Shells[0].Header, o.Shells[0].Footer} {
+		if r := schema.CheckShell(markup, ctx); len(r.Problems) > 0 {
+			t.Errorf("Odin refuses the example shell's %s: %v", markup, r.Problems)
+		}
+	}
+	header := o.Shells[0].Header
+	for _, want := range []string{`class="ds-nav"`, `src="` + schema.PrototypeImages()[0] + `"`, `href="` + o.Screens[0].ID + `.html"`} {
+		if !strings.Contains(header, want) {
+			t.Errorf("the example header lacks %s", want)
+		}
+	}
+	if strings.Contains(header+o.Shells[0].Footer, "aria-current") {
+		t.Error("the example shell writes aria-current; Odin marks the link to the page's own screen")
+	}
+	s := o.Screens[0]
+	if s.Shell != o.Shells[0].Name || s.FirstRead == "" || s.PrimaryAction == "" {
+		t.Errorf("the example screen = %+v; want a brief, and the shell of the example", s)
+	}
+	if len(s.States) != 1 || s.States[0].IsFailure() || s.States[0].Requirement != "" {
+		t.Errorf("the example states = %+v; want one state of the design only, with no requirement", s.States)
+	}
+}
+
+// Change ui-design-quality (spec §4.2): a prototype is one main in one page frame, the session writes no header, footer
+// or navigation, and the prompt names the layout classes, which are gungnir's. A page shows one moment: the prompt no
+// longer asks for a section below, which seven of nine screens of the run of 2026-12-07 wrote.
+func TestTheScreenPromptLaysThePageOutAndShowsOneMoment(t *testing.T) {
+	holds(t, "ui-screen.md",
+		"Each `prototype` is one `<main>` element", "no header, no footer and no navigation",
+		"Odin writes the screen's shell, the header and the footer of the outline, around your `<main>`", "on the page of a state too",
+		"The content of `<main>` sits in one page frame: write `<main class=\"ds-page\">`",
+		"`data-width=\"narrow\"`", "things one under another", "things side by side, which wrap", "equal columns, which wrap",
+		"`data-gap=\"N\"`", "on those three only",
+		"One moment on a page", "Every other moment", "is a state of the outline, with its own prototype",
+		"Write no section that shows another moment, and none that explains the screen to its reader",
+		"of any kind", "The join refuses an answer that lacks one",
+		"its file of light mode")
+	text := strings.Join(strings.Fields(prompt(t, "ui-screen.md")), " ")
+	for _, want := range append(append(schema.LayoutClasses(), schema.StateKinds()...), schema.PrototypeImages()[:2]...) {
+		if !strings.Contains(text, "`"+want+"`") {
+			t.Errorf("ui-screen.md does not name `%s`, which gungnir does", want)
+		}
+	}
+	for _, bad := range []string{"section below", "show it too", "which your prototype repeats", "`check` does not run this test"} {
+		if strings.Contains(text, bad) {
+			t.Errorf("ui-screen.md still holds %q", bad)
+		}
+	}
+}
+
+// The design rules of the screen prompt (change ui-design-quality, spec §9.4): short, and each one a thing a check or a
+// reviewer can see. The secondary button is outlined whatever the company's variant (brand tools spec §5.5): the
+// sessions of the run of 2026-12-07 were never told, and made every button filled. The two word budgets are gungnir's.
+func TestTheScreenPromptHoldsTheDesignRules(t *testing.T) {
+	holds(t, "ui-screen.md",
+		"### Design rules",
+		"What the brief's `first_read` names is what the eye meets first",
+		"The brief's `primary_action` is the one button of the company's variant", "Every other button is `data-variant=\"outlined\"`",
+		"A link beside a button sits with it in a `ds-row` or a `ds-stack`",
+		fmt.Sprintf("at most %d words in a paragraph and %d on a prototype, with headings, labels and buttons counted", schema.MaxParagraphWords, schema.MaxPrototypeWords),
+		"A page of fields is `data-width=\"narrow\"`", "Every field, a file input too, is the base component `field`",
+		"An error message says what happened and what the person can do", "never one word")
+}
+
+// The recipe and the prototype the prompts show are ones the contracts take, and the recipe names tokens only. The
+// prototype is also one that Odin's check takes (gungnir's CheckPrototype) with the classes and the button variant of a
+// design input: one main in one page frame, no navigation, the word budgets, one button of the company's variant, and
+// a link beside a button in a row.
 func TestTheUIDesignPromptsExamplesAreAnswersOdinReads(t *testing.T) {
 	var recipe, page string
 	for _, b := range blocks(prompt(t, "ui-recipes.md")) {
@@ -439,19 +583,66 @@ func TestTheUIDesignPromptsExamplesAreAnswersOdinReads(t *testing.T) {
 	if recipe == "" || page == "" {
 		t.Fatal("the recipes prompt shows no recipe, or the screen prompt no prototype")
 	}
-	if _, err := schema.Decode[schema.UIRecipes](schema.ContractUIRecipes, []byte(`{"components": [`+recipe+`]}`)); err != nil {
-		t.Errorf("the example recipe is not a valid ygg.ui-recipes/v1: %v", err)
+	recipes, err := schema.Decode[schema.UIRecipes](schema.ContractUIRecipes, []byte(`{"components": [`+recipe+`]}`))
+	if err != nil {
+		t.Fatalf("the example recipe is not a valid ygg.ui-recipes/v1: %v", err)
 	}
 	quoted, err := json.Marshal(page)
 	if err != nil {
 		t.Fatal(err)
 	}
-	screen := `{"id": "home", "layout": "l", "sections": [{"name": "s", "content": "c"}], "base_components": ["image"], "product_components": ["photo-grid"], "prototype": ` + string(quoted) + `}`
+	const components = `"base_components": ["button", "link", "field", "image"], "product_components": ["photo-grid"]`
+	screen := `{"id": "home", "layout": "l", "sections": [{"name": "s", "content": "c"}], ` + components + `, "prototype": ` + string(quoted) + `,
+		"states": [{"id": "no-photos", "prototype": ` + string(quoted) + `}]}`
 	if _, err := schema.Decode[schema.UIScreen](schema.ContractUIScreen, []byte(screen)); err != nil {
 		t.Errorf("the example prototype is not a valid ygg.ui-screen/v1: %v", err)
 	}
-	doc := `{"title": "Gallery", "slug": "gallery", "summary": "Galleries.", "screens": [{"id": "home", "name": "Home", "address": "/", "purpose": "p", "layout": "l",
-		"sections": [{"name": "s", "content": "c"}], "base_components": ["image"], "product_components": ["photo-grid"], "prototype": ` + string(quoted) + `}],
+
+	ctx := designContext()
+	ctx.Screens, ctx.ProductComponents, ctx.Parts = []string{"home"}, []string{"photo-grid"}, map[string][]string{}
+	for _, c := range recipes.Components {
+		for _, p := range c.Parts {
+			ctx.Parts[c.Name] = append(ctx.Parts[c.Name], p.Part)
+		}
+	}
+	r := schema.CheckPrototype(page, ctx)
+	for _, p := range r.Problems {
+		t.Errorf("Odin refuses the example prototype: %s", p)
+	}
+	if !slices.Equal(r.Shown, ctx.ProductComponents) {
+		t.Errorf("the example prototype shows %v, want %v", r.Shown, ctx.ProductComponents)
+	}
+	if !strings.HasPrefix(page, `<main class="ds-page"`) {
+		t.Errorf("the example prototype starts %.30q; the page frame is on <main> itself", page)
+	}
+	// The example shows the rules a session breaks most: the company's button once, and the link beside it in a row.
+	if n := strings.Count(page, `data-variant="`+ctx.PrimaryButton+`"`); n != 1 {
+		t.Errorf("the example prototype has %d buttons of the company's variant, want 1", n)
+	}
+	for _, want := range []string{`<div class="ds-row">`, `class="ds-link"`, `<label class="ds-field">`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the example prototype lacks %s", want)
+		}
+	}
+
+	// The joined design holds the outline's example too: the shell, the brief and the kind of the state.
+	shells, screens := outlineExample(t)
+	var outlined []map[string]any
+	if err := json.Unmarshal(screens, &outlined); err != nil || len(outlined) != 1 {
+		t.Fatalf("the outline's example screens: %v", err)
+	}
+	joined := outlined[0]
+	joined["id"], joined["layout"], joined["sections"] = "home", "l", []map[string]string{{"name": "s", "content": "c"}}
+	joined["base_components"], joined["product_components"], joined["prototype"] = []string{"button", "link", "field", "image"}, []string{"photo-grid"}, page
+	delete(joined, "components")
+	for _, st := range joined["states"].([]any) {
+		st.(map[string]any)["prototype"] = page
+	}
+	one, err := json.Marshal(joined)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := `{"title": "Gallery", "slug": "gallery", "summary": "Galleries.", "shells": ` + string(shells) + `, "screens": [` + string(one) + `],
 		"flows": [], "components": [` + recipe + `]}`
 	if _, err := schema.Decode[schema.UI](schema.ContractUI, []byte(doc)); err != nil {
 		t.Errorf("the joined example is not a valid ygg.ui/v1: %v", err)
@@ -519,7 +710,8 @@ func TestTheScreenReviewersDeclareAndReadThePictures(t *testing.T) {
 		}
 	}
 	holds(t, "ui-outline.md", "`address`", "each screen", "no two screens", "`states`", "`requirement`", "/api", "/styleguide")
-	holds(t, "plan.md", "each task's screens", "a view", "the answer that brings the state about", "an example for each success answer")
+	holds(t, "plan.md", "each task's screens", "a view", "the answer that brings the state about", "an example for each success answer",
+		"The design's other states (an empty list, an error after a submit, a later step) are not given to you", "a task that lists one is refused")
 }
 
 // Ponytail's reviewer judges size, not looks: the delta shows the screens to the other two (spec §9.5).
