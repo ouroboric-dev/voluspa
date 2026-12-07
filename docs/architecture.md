@@ -23,7 +23,18 @@ The graph library: one folder per graph, with its stage prompts.
   `ui-recipes`, another planner, returns `ygg.ui-recipes/v1`: one recipe for each component. `ui-design`, a
   `fanout` node, then runs its body `ui-screen` once for each screen of the outline, in the role `designer` (so
   the screens' reasoning is set in `factory.yaml` apart from the planner's), and each answer is `ygg.ui-screen/v1`.
-  Odin joins the answers into `ygg.ui/v1` and checks the whole. The shipped graph sets `parallel: 1`: one screen at
+  Odin joins the answers into `ygg.ui/v1` and checks the whole.
+- The two prompts of the screens say what the change ui-design-quality asks (spec §4.2 and §9.4). `ui-outline.md`
+  asks for each screen's brief (`first_read`, `primary_action`, `density`), for the kind of each state (`failure`,
+  which the spec names, or `empty`, `error` and `step`, which are moments of the design only), and for the shells:
+  each a name, a header and a footer as markup, which Odin writes around every screen that names the shell. It shows
+  one shell and one screen. `ui-screen.md` asks for one `main` in the page frame `ds-page`, with no header, footer
+  or navigation, and for one moment on a page: every other moment is a state of the outline with its own prototype,
+  and the prompt no longer asks for a section below. It names the layout classes (`ds-page`, `ds-stack`, `ds-row`,
+  `ds-grid`, `data-gap`, `data-width`) and holds the design rules: the brief's first read first, one button of the
+  company's variant and the others `outlined`, a link beside a button in a row or a stack, the word budgets, a narrow
+  page of fields, and an error message that says what to do. Each of the three prompts of the stage stays within 8 KB.
+  `plan.md` says that the planner is given the failure states only. The shipped graph sets `parallel: 1`: one screen at
   a time. Each stage sets `max_tokens` and `max_turns`; for the screens they are the limits of one session.
   `ui-docs` publishes `ui.md` and one prototype page for each screen, and the planner reads them. Between the two
   is the `ui` approval point (`ui-gate`): it stops in every mode, a person reviews the prototypes with
@@ -48,7 +59,10 @@ The graph library: one folder per graph, with its stage prompts.
 
 ## Tests
 
-`go test ./...` checks each graph pack, its graph and its prompts against Gungnir's schemas.
+`go test ./...` checks each graph pack, its graph and its prompts against Gungnir's schemas. The examples of the
+UI prompts are read by Gungnir's own checks (`CheckPrototype`, `CheckShell` and the contracts), with the layout
+classes and a button variant as a design input gives them, and the numbers the prompts name are Gungnir's
+constants.
 
 ## CI
 
