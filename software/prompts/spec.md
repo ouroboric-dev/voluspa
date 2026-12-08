@@ -11,6 +11,8 @@ against the design, and a person approves the leaves. Everything later is built 
   cite its id in `decisions[].cites` where the spec decides by it, or in `deviations[].cites` where the spec
   departs from it. A decision you leave uncited is an error. It may be empty.
 - Your input `brief` is the brief the design came from.
+- Your input `realm_rules` holds the rules of each realm a leaf may be built in: the `AGENTS.md` that the realm puts
+  into its leaves, whole. The agent that builds a leaf works by that file. Read every one.
 - Your input `rejection` says why a person sent the spec back, if one did, and your input `refusal` says what a
   later step of the factory refused. Fix what they say. Both may be empty.
 - The date is in your input `date`.
@@ -70,18 +72,16 @@ leaves:
   `repos/web` and `repos/api`: the acceptance run looks there.
 - The leaves are `repos/web` and `repos/api`, and no other.
 
-In *Architecture and components*, say how the product runs, so the plan can build to it:
+In *Architecture and components*, say how the product runs, so the plan can build to it. Your input `realm_rules`
+gives most of it: what each leaf serves and forwards, the variables the API reads, the store's bucket and region,
+and the way a photo's bytes go. Design by those rules. These facts are in no realm's rules:
 
 - The product runs on one machine, with Postgres and an S3 store that the factory's `start.sh` starts. No task
   writes `start.sh`.
-- The web leaf serves port 3000: the built web app, `/api/` to the API, and `/<S3_BUCKET>/` to the store. The
-  realm's `serve.mjs` does the forwarding, and no task builds it. The API never serves the web app.
-- The product keeps its data under `/app/.data/`. The API writes files only under `DATA_DIR`.
-- The API reads `PORT`, `HOST`, `DATABASE_URL`, `DATA_DIR`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`,
-  `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`. The web leaf reads `PORT`, `HOST`, `API_URL`, `S3_ENDPOINT` and
-  `S3_BUCKET`. Neither needs another variable to start.
-- The bucket is `ygg-store` and the region is `us-east-1`.
-- Photo bytes and zips of photos go between the browser and the store, never through the API.
+- The API never serves the web app.
+- The product keeps its data under `/app/.data/`.
+- The web leaf reads `PORT`, `HOST`, `API_URL`, `S3_ENDPOINT` and `S3_BUCKET`, and needs no other variable to
+  start.
 
 ## Rules
 
@@ -90,6 +90,9 @@ In *Architecture and components*, say how the product runs, so the plan can buil
 - Short sentences, active voice, concrete examples. Say "the API returns 404", not "an appropriate error".
 - If the design is unclear, choose the simplest reading that satisfies its success criteria, and write the
   choice as a Decision.
+- No requirement says otherwise than a rule of its leaf's realm (your input `realm_rules`): not a route, not a
+  variable, not an address, not a criterion. The spec does not repeat the rules: the builder has them in its leaf.
+  If the product needs otherwise than a rule, send `blocked` with the rule and the need.
 - If you cannot write the spec at all, send `blocked` with the reason instead. A person sees it.
 
 When you are done, answer with one or two sentences: what the spec covers, and any deviation you listed.

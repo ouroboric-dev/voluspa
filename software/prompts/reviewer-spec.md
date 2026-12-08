@@ -28,9 +28,10 @@ Then:
 - **The contract.** If the task gives contract text, the leaf's copy matches it exactly and the generated
   types are current: a mismatch is a **blocker**. If the work changes what the API or the app promises
   without the task saying so: **major**.
-- **The task against itself.** Where the task's contract text and its words disagree, judge the work by the
-  contract text, and write the disagreement in `notes`, with the place of each. It is not a finding. The rules of
-  `AGENTS.md` come before both.
+- **The task against the leaf's rules, and against itself.** `AGENTS.md` comes first, then the task's contract
+  text, then the task's words. Where the task and `AGENTS.md` disagree, judge the work by `AGENTS.md`. Where the
+  task's contract text and its words disagree, judge the work by the contract text. Either way, write the
+  disagreement in `notes`, with the place of each text. It is not a finding.
 - **Photo bytes.** An API that streams a photo's bytes or a zip of photos breaks the rule that photo bytes never pass through the API (Yggdrasil spec §9.3): **blocker**.
 - **The named test.** The test the task names exists and proves the task: if not, **major**.
 - **Documentation.** If the work changes how the app is used or run and `README.md` or `docs/` says

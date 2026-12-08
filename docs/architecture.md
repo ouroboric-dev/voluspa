@@ -16,6 +16,11 @@ The graph library: one folder per graph, with its stage prompts.
   `graph.yaml` and the `prompts/` the graph names, and no recipe (no checks, leaf, sandbox or services).
 - Holds `software`, 0.1.0: the graph of a software product (spec §4.2) and the prompts of its planning stages and
   its three reviewers. It moved here from `midgard-react` with its prompts byte for byte.
+- The nodes `spec` and `plan` declare `realm_rules` (change given-up-tasks, spec §4.2 and §9.4): Odin gives their
+  authors each realm's rules file, the `AGENTS.md` its leaves hold. Their prompts say that a requirement or a task
+  never says otherwise than a rule of its leaf's realm and repeats none, and that an author who needs otherwise
+  answers `blocked`. So the two prompts hold only the facts of the runtime that no rules file holds. The
+  spec-compliance reviewer judges a task that disagrees with the leaf's `AGENTS.md` by `AGENTS.md`, and notes it.
 - The UI design (change ui-design-per-screen) runs after the spec only when the spec names a leaf of a UI realm
   (`when: ui-realm`), in three stages. `ui-outline`, a scratch planner, reads the spec, the owner's decisions, the
   run's design input and the product's earlier UI designs (`earlier_ui`, change screen-model; the only nodes that

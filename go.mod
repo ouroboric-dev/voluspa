@@ -2,7 +2,7 @@ module github.com/ouroboric-dev/voluspa
 
 go 1.26
 
-require github.com/ouroboric-dev/gungnir v0.0.0-20261207190208-cefa50a3605f
+require github.com/ouroboric-dev/gungnir v0.0.0-20261208203620-593480ab5ee9
 
 require (
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
