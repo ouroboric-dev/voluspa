@@ -66,3 +66,6 @@ them, and keep an id for the same problem when you look again. If the work is go
 
 If you cannot review the change, answer `blocked` with the reason; a person reads it. If a person has answered an
 earlier block of yours, the answer is in your input `rejection`: act on it.
+
+Your input `rejection` may also hold "The operator's ruling": what a person decided about this work at an approval
+point. Review the work by it. A finding that the ruling answers is not raised again.
