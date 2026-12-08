@@ -254,12 +254,11 @@ func TestPromptsNameTheRuntime(t *testing.T) {
 	raw := prompt(t, "spec.md")
 	spec := strings.Join(strings.Fields(raw), " ")
 	for _, want := range []string{
-		"one machine", "Postgres and an S3 store", "the factory's `start.sh`",
-		"`repos/web` and `repos/api`, and no other", "The web leaf serves port 3000", "The API never serves the web app",
-		"`/app/.data/`", "writes files only under `DATA_DIR`",
-		"`PORT`, `HOST`, `DATABASE_URL`, `DATA_DIR`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`",
+		"one machine", "Postgres and an S3 store", "the factory's `start.sh`", "No task writes `start.sh`",
+		"`repos/web` and `repos/api`, and no other", "The API never serves the web app",
+		"`/app/.data/`",
 		"`PORT`, `HOST`, `API_URL`, `S3_ENDPOINT` and `S3_BUCKET`",
-		"`niflheim-local` 0.1.0 (the only runtime realm)", "`ygg-store`", "`us-east-1`",
+		"`niflheim-local` 0.1.0 (the only runtime realm)",
 	} {
 		if !strings.Contains(spec, want) {
 			t.Errorf("spec.md lacks %q", want)
@@ -281,20 +280,30 @@ func TestPromptsNameTheRuntime(t *testing.T) {
 	if l.Runtime == nil || l.Runtime.Realm != "niflheim-local" || l.Runtime.RealmVersion != "0.1.0" {
 		t.Errorf("runtime = %+v", l.Runtime)
 	}
-	if !strings.Contains(spec, "Photo bytes and zips of photos go between the browser and the store, never through the API.") {
-		t.Error("spec.md lacks the photo rule")
-	}
-	if !strings.Contains(spec, "`serve.mjs` does the forwarding, and no task builds it") {
-		t.Error("spec.md does not say that serve.mjs forwards and no task builds it")
+	// Change given-up-tasks (spec §9.4): a fact that a realm's rules file holds is not copied into a prompt by hand. The
+	// author reads it in the input realm_rules, and the copy was what a rules file could come to disagree with.
+	for _, gone := range []string{
+		"port 3000", "serve.mjs", "DATABASE_URL", "S3_ACCESS_KEY_ID", "only under `DATA_DIR`", "ygg-store", "us-east-1",
+		"Photo bytes",
+	} {
+		if strings.Contains(spec, gone) {
+			t.Errorf("spec.md holds %q, which a realm's rules file holds", gone)
+		}
 	}
 	if strings.Contains(spec, "no server of its own") {
 		t.Error("spec.md allows a product without repos/api")
 	}
 	plan := strings.Join(strings.Fields(prompt(t, "plan.md")), " ")
-	for _, want := range []string{"No task writes any file outside its leaf.", "no task writes a `start.sh` anywhere, `/app/start.sh` included"} {
+	for _, want := range []string{
+		"No task writes any file outside its leaf.", "no task writes a `start.sh` anywhere, `/app/start.sh` included",
+		"No task makes the API serve the web app.",
+	} {
 		if !strings.Contains(plan, want) {
 			t.Errorf("plan.md lacks %q", want)
 		}
+	}
+	if strings.Contains(plan, "port 3000") {
+		t.Error("plan.md holds the web leaf's port, which the web realm's rules file holds")
 	}
 }
 
@@ -998,4 +1007,32 @@ func TestThePlanWritesASharedBodyOnceAndTheReuseReviewComparesWordsWithContractT
 	holds(t, "reuse-review.md",
 		"Compare each task's words with its contract text",
 		"A contradiction is a finding of the plan")
+}
+
+// Change given-up-tasks (spec §9.4): the authors of the spec and of the plan read the realms' rules, write nothing that
+// says otherwise, repeat none of them, and say so when the product needs otherwise.
+func TestTheSpecAndThePlanNeverSayOtherwiseThanARealmsRule(t *testing.T) {
+	holds(t, "spec.md",
+		"Your input `realm_rules` holds the rules of each realm",
+		"No requirement says otherwise than a rule of its leaf's realm",
+		"The spec does not repeat the rules",
+		"send `blocked` with the rule and the need")
+	holds(t, "plan.md",
+		"Your input `realm_rules` holds the rules of each leaf's realm",
+		"No task says otherwise than a rule of its leaf's realm",
+		"A task does not repeat the rules",
+		"send `blocked` with the rule and the need")
+}
+
+// Change given-up-tasks (spec §9.4), joined with the review loop's order of a task's texts: the leaf's rules, then the
+// task's contract text, then the task's words. A disagreement between them is a note, never a finding.
+func TestTheSpecReviewerJudgesATaskThatDisagreesWithTheLeafsRulesByTheRules(t *testing.T) {
+	holds(t, "reviewer-spec.md",
+		"`AGENTS.md` comes first, then the task's contract text, then the task's words",
+		"Where the task and `AGENTS.md` disagree, judge the work by `AGENTS.md`",
+		"write the disagreement in `notes`, with the place of each text",
+		"It is not a finding")
+	if strings.Contains(prompt(t, "reviewer-spec.md"), "come before both") {
+		t.Error("reviewer-spec.md gives the order of a task's texts twice")
+	}
 }

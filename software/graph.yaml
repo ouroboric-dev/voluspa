@@ -12,6 +12,9 @@
 # The implementer and the spec-compliance and quality reviewers declare ui-design: in a leaf of a UI realm Odin gives
 # them ui.md and the screens' prototypes there for the session (spec §9.4, §9.5). The two reviewers also declare
 # screens: the built and prototype pictures that Odin keeps for the attempt, attached to their sessions (spec §9.5).
+#
+# The spec and the plan declare realm_rules (change given-up-tasks, spec §4.2): Odin gives their authors each realm's
+# rules file, the AGENTS.md its leaves hold, so a requirement or a task agrees with what its builder is told there.
 name: software
 version: 0.1.0
 schema: 2
@@ -37,7 +40,7 @@ nodes:
     role: planner
     prompt: prompts/spec.md
     scratch: true
-    input: [design, decisions, brief, rejection, refusal, date]
+    input: [design, decisions, brief, realm_rules, rejection, refusal, date]
     output: ygg.spec/v1
     max_turns: 40
     timeout: 30m
@@ -126,7 +129,7 @@ nodes:
     role: planner
     prompt: prompts/plan.md
     scratch: true
-    input: [spec, design, decisions, ui-design, rejection, refusal, date]
+    input: [spec, design, decisions, ui-design, realm_rules, rejection, refusal, date]
     output: ygg.plan/v1
     max_turns: 40
     timeout: 30m

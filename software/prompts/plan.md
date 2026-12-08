@@ -12,6 +12,8 @@ every problem, if one is not.
 - Your input `ui-design` is the design of the product's user interface: its screens, the flows between them, the
   product's own components as recipes from the design system's tokens, and for each screen the page of its prototype.
   It may be None: then the product has no user interface designed, and this input changes nothing.
+- Your input `realm_rules` holds the rules of each leaf's realm: the `AGENTS.md` that the leaf holds, whole, under
+  the realm's name, with that realm's leaves. The agent that builds a task works by its leaf's file.
 - Your input `decisions` holds the owner's decisions, each with an id. When a decision of yours comes from one,
   cite its id in that decision's `cites`. It may be empty.
 - Your input `rejection` says why a person sent the plan back, and your input `refusal` lists every problem the
@@ -88,9 +90,12 @@ Each task is one object. This is a task, with the placeholders in angle brackets
 - **Tests belong to tasks.** Do not make a task of "write tests". Each task has its own, written first.
 - **Security is part of every task** that touches it: who may do this, how the server checks it, what
   happens when someone else asks for it.
+- **A task agrees with its leaf's rules.** No task says otherwise than a rule of its leaf's realm (your input
+  `realm_rules`): not in its words, its criteria or its contract text. A task does not repeat the rules: the builder
+  has them in its leaf. If the product needs otherwise than a rule, send `blocked` with the rule and the need.
 - **Each task stays in its leaf.** No task writes any file outside its leaf. The factory writes the project's
-  `start.sh`; no task writes a `start.sh` anywhere, `/app/start.sh` included. The web leaf serves port 3000; no task makes the API serve the
-  web app. A task that reads a variable of the runtime names it as the spec does.
+  `start.sh`; no task writes a `start.sh` anywhere, `/app/start.sh` included. No task makes the API serve the web
+  app. A task that reads a variable of the runtime names it as its realm's rules or the spec do.
 - **No task for what is not in the spec.** No cleanup, refactoring or tooling tasks.
 - Acceptance criteria are checkable by a test or by using the product. Two to five for each task.
 

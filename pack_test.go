@@ -358,12 +358,12 @@ func TestTheGraphDeclaresEveryNodesTypes(t *testing.T) {
 		output string
 	}{
 		"design":          {[]string{"brief", "decisions", "rejection", "date"}, "ygg.design/v1"},
-		"spec":            {[]string{"design", "decisions", "brief", "rejection", "refusal", "date"}, "ygg.spec/v1"},
+		"spec":            {[]string{"design", "decisions", "brief", "realm_rules", "rejection", "refusal", "date"}, "ygg.spec/v1"},
 		"conformance":     {[]string{"spec", "design", "decisions"}, "ygg.conformance/v1"},
 		"ui-outline":      {[]string{"spec", "design_input", "earlier_ui", "decisions", "rejection", "date"}, "ygg.ui-outline/v1"},
 		"ui-recipes":      {[]string{"spec", "design_input", "earlier_ui", "ui-outline", "rejection"}, "ygg.ui-recipes/v1"},
 		"ui-screen":       {[]string{"design_input", "ui-outline", "ui-recipes", "earlier_ui", "rejection", "date"}, "ygg.ui-screen/v1"},
-		"plan":            {[]string{"spec", "design", "decisions", "ui-design", "rejection", "refusal", "date"}, "ygg.plan/v1"},
+		"plan":            {[]string{"spec", "design", "decisions", "ui-design", "realm_rules", "rejection", "refusal", "date"}, "ygg.plan/v1"},
 		"reuse-review":    {[]string{"plan", "spec", "rejection"}, "ygg.reuse-review/v1"},
 		"implement":       {[]string{"task", "ui-design", "open_findings", "check_results", "rejection", "refusal"}, "ygg.implement/v1"},
 		"spec-compliance": {[]string{"task", "ui-design", "change", "open_findings", "check_results", "screens", "rejection"}, "ygg.review/v1"},
@@ -420,6 +420,31 @@ func TestTheGraphDeclaresEveryNodesTypes(t *testing.T) {
 	}
 	if len(taskBody(t, g)) == 0 {
 		t.Error("the graph has an empty task loop")
+	}
+}
+
+// Change given-up-tasks (spec §4.2): the authors of the spec and of the plan are given the rules of the realms, so a
+// requirement or a task agrees with the rules its builder has in the leaf. Gungnir gives the source to a scratch agent
+// only.
+func TestTheSpecAndThePlanAreGivenTheRealmsRules(t *testing.T) {
+	g := loadGraph(t)
+	found := map[string]bool{}
+	for _, n := range g.All() {
+		if n.ID != "spec" && n.ID != "plan" {
+			continue
+		}
+		found[n.ID] = true
+		if n.Kind != schema.KindAgent || !n.Scratch {
+			t.Errorf("%s is not a scratch agent: no other node may declare %s", n.ID, schema.SourceRealmRules)
+		}
+		if !slices.Contains(n.Input, schema.SourceRealmRules) {
+			t.Errorf("%s declares %v, without %s", n.ID, n.Input, schema.SourceRealmRules)
+		}
+	}
+	for _, id := range []string{"spec", "plan"} {
+		if !found[id] {
+			t.Errorf("the graph has no node %s", id)
+		}
 	}
 }
 
