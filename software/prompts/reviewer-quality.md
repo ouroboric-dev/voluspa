@@ -64,6 +64,10 @@ Your answer is the contract `ygg.review/v1`, in the form "Your answer" below giv
 happens, and the fix. No case, no finding. Use the ids `quality-1`, `quality-2`, ... in the order you find
 them, and keep an id for the same problem when you look again. If the work is good, report no findings.
 
+On a later look at this task, decide each finding of yours in your input `open_findings` first. Then read what
+the attempts since your last look changed: your input `change` shows it under its own heading when Odin gives it.
+A new finding outside what they changed is reported only when it is a **blocker**.
+
 If you cannot review the change, answer `blocked` with the reason; a person reads it. If a person has answered an
 earlier block of yours, the answer is in your input `rejection`: act on it.
 

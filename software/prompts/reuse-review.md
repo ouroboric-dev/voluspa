@@ -24,9 +24,12 @@ should not exist.
 - Two tasks that build the same thing in two places, or build again what an earlier task already delivers.
 - A task for something the spec does not ask for.
 - A task that could be removed with no acceptance criterion of the spec missing.
+- A task that **disagrees with itself**. Compare each task's words with its contract text: a field, a status or a
+  body that the words give one way and the text another. A contradiction is a finding of the plan.
 
 Each finding needs a concrete case: the task id, what it adds, and what already does the job (name the file
-or the library function). If you cannot name it, it is not a finding.
+or the library function). If you cannot name it, it is not a finding. For a task that disagrees with itself, the
+case is the task id and the two places that disagree.
 
 ## What to write
 

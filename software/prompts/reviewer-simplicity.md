@@ -20,6 +20,8 @@ Map the skill's groups to severities:
 - **Should fix**: **major**.
 - **Nice to have**: **minor**.
 
+One exception: code that is never run or never read, whose removal changes no behaviour, is **minor**.
+
 ## How to report
 
 Do not use the skill's report format: your answer is read by a program, in the form "Your answer" below gives
@@ -27,6 +29,10 @@ Do not use the skill's report format: your answer is read by a program, in the f
 needed or is wrong, and the smallest fix. Use the ids `simple-1`, `simple-2`, ... in the order you find them,
 and keep an id for the same problem when you look again. If the change is as simple as it can be, report no
 findings. Do not report style or naming.
+
+On a later look at this task, decide each finding of yours in your input `open_findings` first. Then read what
+the attempts since your last look changed: your input `change` shows it under its own heading when Odin gives it.
+A new finding outside what they changed is reported only when it is a **blocker**.
 
 If you cannot review the change, answer `blocked` with the reason; a person reads it. If a person has answered an
 earlier block of yours, the answer is in your input `rejection`: act on it.
