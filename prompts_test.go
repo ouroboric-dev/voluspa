@@ -933,3 +933,28 @@ func TestTheScreenPromptVocabularyIsGungnirs(t *testing.T) {
 		t.Errorf("every element takes %v in the prompt, %v in gungnir", every, wantEvery)
 	}
 }
+
+// Change given-up-tasks (spec §7.2, §9.4): what a person rules on a task's work reaches each reviewer of its loop in
+// its input `rejection`, under the heading "The operator's ruling". Each reviewer declares the input, and its prompt
+// says what the ruling is and that a finding it answers is not raised again.
+func TestEachReviewerReadsTheOperatorsRulingAndRaisesNoFindingItAnswers(t *testing.T) {
+	reviewers := 0
+	for _, n := range loadGraph(t).All() {
+		for _, r := range n.Reviewers {
+			reviewers++
+			if !slices.Contains(r.Input, schema.SourceRejection) {
+				t.Errorf("reviewer %s of %s declares no rejection: the operator's ruling cannot reach it", r.ID, n.ID)
+			}
+		}
+	}
+	if reviewers != len(buildPrompts) {
+		t.Errorf("the graph has %d reviewers; want %d, one for each reviewer prompt", reviewers, len(buildPrompts))
+	}
+	for _, name := range buildPrompts {
+		holds(t, name,
+			"Your input `rejection` may also hold \"The operator's ruling\"",
+			"what a person decided about this work at an approval point",
+			"Review the work by it",
+			"A finding that the ruling answers is not raised again.")
+	}
+}
