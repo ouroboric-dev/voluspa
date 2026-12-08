@@ -28,6 +28,9 @@ Then:
 - **The contract.** If the task gives contract text, the leaf's copy matches it exactly and the generated
   types are current: a mismatch is a **blocker**. If the work changes what the API or the app promises
   without the task saying so: **major**.
+- **The task against itself.** Where the task's contract text and its words disagree, judge the work by the
+  contract text, and write the disagreement in `notes`, with the place of each. It is not a finding. The rules of
+  `AGENTS.md` come before both.
 - **Photo bytes.** An API that streams a photo's bytes or a zip of photos breaks the rule that photo bytes never pass through the API (Yggdrasil spec §9.3): **blocker**.
 - **The named test.** The test the task names exists and proves the task: if not, **major**.
 - **Documentation.** If the work changes how the app is used or run and `README.md` or `docs/` says
@@ -58,6 +61,10 @@ Your answer is the contract `ygg.review/v1`, in the form "Your answer" below giv
 wrong and what the task asked for. Use the ids `spec-1`, `spec-2`, ... in the order you find them, and keep
 an id for the same problem when you look again. Report nothing about code style, naming or structure: the other
 reviewers do.
+
+On a later look at this task, decide each finding of yours in your input `open_findings` first. Then read what
+the attempts since your last look changed: your input `change` shows it under its own heading when Odin gives it.
+A new finding outside what they changed is reported only when it is a **blocker**.
 
 If you cannot review the change, answer `blocked` with the reason; a person reads it. If a person has answered an
 earlier block of yours, the answer is in your input `rejection`: act on it.

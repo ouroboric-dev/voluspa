@@ -958,3 +958,44 @@ func TestEachReviewerReadsTheOperatorsRulingAndRaisesNoFindingItAnswers(t *testi
 			"A finding that the ruling answers is not raised again.")
 	}
 }
+
+// Change review-loop (spec §4.6, §9.4): a reviewer's look at a task after its first is bounded. Each reviewer prompt
+// says to decide its open findings first, then to read what changed since, and that a new finding outside it is
+// reported only when it is a blocker.
+func TestEachReviewerBoundsItsLaterLook(t *testing.T) {
+	for _, name := range buildPrompts {
+		holds(t, name,
+			"On a later look at this task",
+			"decide each finding of yours in your input `open_findings` first",
+			"read what the attempts since your last look changed",
+			"your input `change` shows it under its own heading when Odin gives it",
+			"A new finding outside what they changed is reported only when it is a **blocker**.")
+	}
+}
+
+// Change review-loop (spec §9.4): the simplicity reviewer holds no task for dead code.
+func TestTheSimplicityReviewerReportsDeadCodeAsMinor(t *testing.T) {
+	holds(t, "reviewer-simplicity.md",
+		"code that is never run or never read, whose removal changes no behaviour, is **minor**",
+		"**Should fix**: **major**")
+}
+
+// Change review-loop (spec §9.4): a task's contract text wins over its words. The spec-compliance reviewer judges by
+// the contract text and writes the disagreement as a note, not as a finding.
+func TestTheSpecReviewerJudgesATaskThatDisagreesWithItselfByItsContractText(t *testing.T) {
+	holds(t, "reviewer-spec.md",
+		"Where the task's contract text and its words disagree, judge the work by the contract text",
+		"write the disagreement in `notes`, with the place of each",
+		"It is not a finding")
+}
+
+// Change review-loop (spec §9.4): the plan's author prevents a task that disagrees with itself, and the reuse review
+// looks for one.
+func TestThePlanWritesASharedBodyOnceAndTheReuseReviewComparesWordsWithContractText(t *testing.T) {
+	holds(t, "plan.md",
+		"A body that two operations share is written once in the contract text, under `components/schemas`, and each operation references it",
+		"A task's words do not repeat the fields that its contract text gives")
+	holds(t, "reuse-review.md",
+		"Compare each task's words with its contract text",
+		"A contradiction is a finding of the plan")
+}
