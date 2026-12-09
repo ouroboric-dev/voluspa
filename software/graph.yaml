@@ -172,7 +172,9 @@ nodes:
         kind: loop
         realm: leaf
         role: implementer
-        input: [task, ui-design, open_findings, check_results, rejection, refusal]
+        # api_contract: the consumed API leaf's contract, as the project records it, in a web leaf's input folder
+        # (change contract-input); a leaf whose realm keeps no copy is told it has none.
+        input: [task, ui-design, api_contract, open_findings, check_results, rejection, refusal]
         output: ygg.implement/v1
         attempts: 3
         max_turns: 60

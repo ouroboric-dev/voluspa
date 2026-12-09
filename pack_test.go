@@ -365,7 +365,7 @@ func TestTheGraphDeclaresEveryNodesTypes(t *testing.T) {
 		"ui-screen":       {[]string{"design_input", "ui-outline", "ui-recipes", "earlier_ui", "rejection", "date"}, "ygg.ui-screen/v1"},
 		"plan":            {[]string{"spec", "design", "decisions", "ui-design", "realm_rules", "rejection", "refusal", "date"}, "ygg.plan/v1"},
 		"reuse-review":    {[]string{"plan", "spec", "rejection"}, "ygg.reuse-review/v1"},
-		"implement":       {[]string{"task", "ui-design", "open_findings", "check_results", "rejection", "refusal"}, "ygg.implement/v1"},
+		"implement":       {[]string{"task", "ui-design", "api_contract", "open_findings", "check_results", "rejection", "refusal"}, "ygg.implement/v1"},
 		"spec-compliance": {[]string{"task", "ui-design", "change", "open_findings", "check_results", "screens", "rejection"}, "ygg.review/v1"},
 		"simplicity":      {[]string{"task", "change", "open_findings", "check_results", "rejection"}, "ygg.review/v1"},
 		"quality":         {[]string{"task", "ui-design", "change", "open_findings", "check_results", "screens", "rejection"}, "ygg.review/v1"},
