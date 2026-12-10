@@ -1,0 +1,36 @@
+# The UI design of the software graph (spec §3.12), a graph part the software graph includes with no id, so its nodes
+# keep their ids. It runs only when the spec names a leaf of a UI realm; a run with none skips all of it, and its
+# publication. It reads the spec, which the including graph binds, and offers the node ui-design, which the plan, the
+# implementer and the reviewers read. The sessions' fields and prompts are those of the steps of Jormungandr.
+name: ui-design
+version: 0.1.0
+schema: 3
+serves: [midgard-react]
+design_input: true
+inputs: [spec]
+outputs: [ui-design]
+nodes:
+  - id: ui-outline
+    step: jormungandr/ui-outline
+  - id: ui-recipes
+    step: jormungandr/ui-recipes
+  - id: ui-design
+    kind: fanout
+    over: ui-outline
+    assemble: ygg.ui/v1
+    parallel: 1
+    attempts: 3
+    nodes:
+      - id: ui-screen
+        step: jormungandr/ui-screen
+  # The founder approves the screens from their prototypes before planning starts (spec §7.1): ygg review shows them.
+  # A run that skipped the UI design skips this approval point too. What is chosen here reaches ui.md. A rejection
+  # designs again from the outline.
+  - id: ui-gate
+    kind: gate
+    gate: ui
+    reruns: ui-outline
+  - id: ui-docs
+    kind: publish
+    from: ui-design
+    to: docs

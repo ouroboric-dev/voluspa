@@ -1,0 +1,91 @@
+# The software graph, as a graph part (spec §3.12): the stages are the steps of Jormungandr, the UI design is the part
+# voluspa/ui-design, and every gate, publish, tasks, init, merge, pointer and grade node stays inline as in
+# software/graph.yaml. The comments of that file about each node are in it.
+name: software
+version: 0.1.0
+schema: 3
+serves: [midgard-react, helheim-go]
+design_input: true
+nodes:
+  - id: design
+    step: jormungandr/design
+  - id: design-gate
+    kind: gate
+    gate: design
+  - id: design-docs
+    kind: publish
+    from: design
+    to: docs
+  - id: spec
+    step: jormungandr/spec
+  - id: conformance
+    step: jormungandr/conformance
+    reviews: spec
+  - id: spec-gate
+    kind: gate
+    gate: spec
+    reruns: spec
+    deviation_from: conformance
+  - id: spec-docs
+    kind: publish
+    from: spec
+    to: docs
+  - graph: voluspa/ui-design
+  - id: plan
+    step: jormungandr/plan
+  - id: reuse-review
+    step: jormungandr/reuse-review
+    reviews: plan
+  - id: plan-docs
+    kind: publish
+    from: plan
+    to: docs
+  - id: reuse-docs
+    kind: publish
+    from: reuse-review
+    to: docs
+  - id: ready
+    kind: tasks
+    from: plan
+    leaves: docs/leaves.yaml
+    back_to: plan
+  - id: leaves
+    kind: init
+    from: docs/leaves.yaml
+  - id: plan-gate
+    kind: gate
+    gate: plan
+    reruns: plan
+  - id: tasks
+    kind: foreach
+    over: tasks
+    nodes:
+      - id: implement
+        loop: jormungandr/implement
+      - id: feature-gate
+        kind: gate
+        gate: feature
+      - id: merge-gate
+        kind: gate
+        gate: merge
+      - id: land
+        kind: merge
+        realm: leaf
+        back_to: implement
+      - id: pointer-gate
+        kind: gate
+        gate: pointer
+      - id: contract-gate
+        kind: gate
+        gate: pointer-contract
+      - id: move
+        kind: pointer
+        realm: leaf
+        acceptance: [accept]
+        generated: [REPOS.md, .ygg/impact.json]
+        timeout: 25m
+        back_to: implement
+  - id: grade
+    kind: grade
+  - id: retro
+    step: jormungandr/retro
