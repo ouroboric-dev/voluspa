@@ -18,7 +18,7 @@ var legacyPromptHashes = []struct{ file, step, sha256 string }{
 	{"design.md", "design", "a38e7b6197460e46e92ac51bba71c377d95804bdd4f4c489a65149d15a1f6122"},
 	{"spec.md", "spec", "f9cc47a5af102afda32c6b94c638a2948c98e4bc7f3ffd134756833cf25b9e21"},
 	{"conformance.md", "conformance", "e2bd0d7cf85313bb817580cdbdf04f158149e7b233377efff11128d323b917c4"},
-	{"plan.md", "plan", "ffb0a93ad9a69efeeaefacf964c61a164f991f158e330e7da8e3165759a23b45"},
+	{"plan.md", "plan", "1219adeb500e38629aa898297a070b02945c72ce19fcd82b8a67e39805878180"},
 	{"reuse-review.md", "reuse-review", "bc4c236cbc7866171918578b47621f6fc67c63315b9afe3735317b89f296667a"},
 	{"ui-outline.md", "ui-outline", "64d8e27f661de976c1a963ae20aa197fd35d1d61e84d8c063c5c7458cfe0148e"},
 	{"ui-recipes.md", "ui-recipes", "59231c0964b25d158cb9cb0aa0dd9c5875d4422a672bf09df82aeeb73ccc1bee"},
