@@ -185,7 +185,7 @@ nodes:
             prompt: prompts/reviewer-spec.md
             input: [task, ui-design, change, open_findings, check_results, screens, rejection]
             output: ygg.review/v1
-            max_turns: 20
+            max_turns: 30
             timeout: 10m
           - id: simplicity
             role: reviewer
@@ -193,14 +193,14 @@ nodes:
             input: [task, change, open_findings, check_results, rejection]
             output: ygg.review/v1
             skills: [ponytail-review]
-            max_turns: 20
+            max_turns: 30
             timeout: 10m
           - id: quality
             role: reviewer
             prompt: prompts/reviewer-quality.md
             input: [task, ui-design, change, open_findings, check_results, screens, rejection]
             output: ygg.review/v1
-            max_turns: 20
+            max_turns: 30
             timeout: 10m
       - id: feature-gate
         kind: gate
