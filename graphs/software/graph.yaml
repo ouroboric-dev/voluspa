@@ -11,8 +11,9 @@ version: 0.1.0
 schema: 3
 serves: [midgard-react, helheim-go]
 design_input: true
-# The turn cap of each step, as a parameter: `ygg run --set quality-turns=50` or factory.yaml's `params:` changes it.
-# Each defaults to the step's own cap; implementer-turns is the loop's.
+# The turn cap and the time limit of each step, as parameters: `ygg run --set quality-turns=50` or
+# `--set quality-timeout=20m`, or factory.yaml's `params:`, changes them.
+# Each defaults to the step's own value; implementer-turns and implementer-timeout are the loop's.
 params:
   design-turns: {kind: count, default: 30, min: 1, max: 200, sets: design.turns}
   spec-turns: {kind: count, default: 40, min: 1, max: 200, sets: spec.turns}
@@ -27,6 +28,19 @@ params:
   spec-compliance-turns: {kind: count, default: 30, min: 1, max: 200, sets: tasks.implement.spec-compliance.turns}
   simplicity-turns: {kind: count, default: 30, min: 1, max: 200, sets: tasks.implement.simplicity.turns}
   quality-turns: {kind: count, default: 30, min: 1, max: 200, sets: tasks.implement.quality.turns}
+  design-timeout: {kind: duration, default: 20m, sets: design.timeout}
+  spec-timeout: {kind: duration, default: 30m, sets: spec.timeout}
+  conformance-timeout: {kind: duration, default: 20m, sets: conformance.timeout}
+  plan-timeout: {kind: duration, default: 30m, sets: plan.timeout}
+  reuse-review-timeout: {kind: duration, default: 10m, sets: reuse-review.timeout}
+  ui-outline-timeout: {kind: duration, default: 15m, sets: ui-outline.timeout}
+  ui-recipes-timeout: {kind: duration, default: 15m, sets: ui-recipes.timeout}
+  ui-screen-timeout: {kind: duration, default: 15m, sets: ui-design.ui-screen.timeout}
+  retro-timeout: {kind: duration, default: 30m, sets: retro.timeout}
+  implementer-timeout: {kind: duration, default: 30m, sets: tasks.implement.timeout}
+  spec-compliance-timeout: {kind: duration, default: 15m, sets: tasks.implement.spec-compliance.timeout}
+  simplicity-timeout: {kind: duration, default: 15m, sets: tasks.implement.simplicity.timeout}
+  quality-timeout: {kind: duration, default: 15m, sets: tasks.implement.quality.timeout}
 nodes:
   - id: design
     step: jormungandr/design

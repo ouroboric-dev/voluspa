@@ -186,7 +186,7 @@ nodes:
             input: [task, ui-design, change, open_findings, check_results, screens, rejection]
             output: ygg.review/v1
             max_turns: 30
-            timeout: 10m
+            timeout: 15m
           - id: simplicity
             role: reviewer
             prompt: prompts/reviewer-simplicity.md
@@ -194,14 +194,14 @@ nodes:
             output: ygg.review/v1
             skills: [ponytail-review]
             max_turns: 30
-            timeout: 10m
+            timeout: 15m
           - id: quality
             role: reviewer
             prompt: prompts/reviewer-quality.md
             input: [task, ui-design, change, open_findings, check_results, screens, rejection]
             output: ygg.review/v1
             max_turns: 30
-            timeout: 10m
+            timeout: 15m
       - id: feature-gate
         kind: gate
         gate: feature

@@ -320,7 +320,8 @@ func TestTheContractGateComesBeforeTheMoveAndTheMoveShipsTheRoutingIndexes(t *te
 }
 
 // F2: the rehearsal's conformance reviewer ran out its 10-minute session on a review of about 62 KB, so the
-// conformance session gets 20 minutes. The task loop's reviewers keep 10 minutes; no other deadline changes.
+// conformance session gets 20 minutes. The task loop's reviewers have 15 minutes (TL: up from 10, as the library's
+// reviewers); no other deadline changes.
 func TestConformanceHasTwentyMinutes(t *testing.T) {
 	g := loadGraph(t)
 	by := map[string]schema.Node{}
@@ -335,8 +336,8 @@ func TestConformanceHasTwentyMinutes(t *testing.T) {
 	for _, n := range body {
 		for _, r := range n.Reviewers {
 			reviewers++
-			if got := time.Duration(r.Timeout); got != 10*time.Minute {
-				t.Errorf("reviewer %s of %s timeout = %v, want 10m", r.ID, n.ID, got)
+			if got := time.Duration(r.Timeout); got != 15*time.Minute {
+				t.Errorf("reviewer %s of %s timeout = %v, want 15m", r.ID, n.ID, got)
 			}
 		}
 	}
