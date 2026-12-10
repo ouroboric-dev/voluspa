@@ -42,6 +42,42 @@ func scopes(nodes []schema.PartNode, visit func(nodes []schema.PartNode, i int))
 	}
 }
 
+// impliedReruns is the nearest agent or loop (a step or loop use, or an inline one) before the gate nodes[i] in its
+// scope. An include is not a candidate: it has no id here, and the resolver looks inside it.
+func impliedReruns(nodes []schema.PartNode, i int) string {
+	for j := i - 1; j >= 0; j-- {
+		lv, _, use := nodes[j].Use()
+		if use && lv == schema.LevelGraph {
+			continue
+		}
+		if use || nodes[j].Kind == schema.KindAgent || nodes[j].Kind == schema.KindLoop {
+			return nodes[j].ID
+		}
+	}
+	return ""
+}
+
+func TestImpliedRerunsSkipsAnInclude(t *testing.T) {
+	g, err := schema.ParseGraphPart("probe.yaml", []byte(`name: probe
+version: 0.1.0
+schema: 3
+serves: [midgard-react]
+nodes:
+  - id: plan
+    step: jormungandr/plan
+  - graph: voluspa/ui-design
+  - id: plan-gate
+    kind: gate
+    gate: plan
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := impliedReruns(g.Nodes, 2); got != "plan" {
+		t.Errorf("impliedReruns = %q, want plan", got)
+	}
+}
+
 func TestTheLibraryGraphsParse(t *testing.T) {
 	data, err := os.ReadFile("library.yaml")
 	if err != nil {
@@ -103,12 +139,7 @@ func TestSoftwareKeepsEveryGateInline(t *testing.T) {
 				// LoadGraph gives a gate with no reruns the nearest agent or loop before it in its scope; a part
 				// leaves it for the resolver. The part's gate must have that same node before it.
 				if n.Kind == schema.KindGate && n.Reruns == "" {
-					for j := i - 1; j >= 0; j-- {
-						if _, _, use := nodes[j].Use(); use || nodes[j].Kind == schema.KindAgent || nodes[j].Kind == schema.KindLoop {
-							c.Reruns = nodes[j].ID
-							break
-						}
-					}
+					c.Reruns = impliedReruns(nodes, i)
 				}
 				got[n.ID] = c
 			}

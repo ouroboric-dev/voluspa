@@ -14,6 +14,8 @@ nodes:
     step: jormungandr/ui-outline
   - id: ui-recipes
     step: jormungandr/ui-recipes
+  # One screen at a time (parallel 1) until a run shows that more is safe. A rejection at the UI gate reaches the
+  # outline only, and everything after it is asked again.
   - id: ui-design
     kind: fanout
     over: ui-outline
