@@ -297,6 +297,8 @@ func TestPromptsNameTheRuntime(t *testing.T) {
 	for _, want := range []string{
 		"No task writes any file outside its leaf.", "no task writes a `start.sh` anywhere, `/app/start.sh` included",
 		"No task makes the API serve the web app.",
+		"Every path of the contract starts with `/api/`, and the API serves it at exactly that path: the web server " +
+			"forwards `/api/...` to the API unchanged.",
 	} {
 		if !strings.Contains(plan, want) {
 			t.Errorf("plan.md lacks %q", want)
