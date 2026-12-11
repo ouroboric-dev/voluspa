@@ -407,7 +407,8 @@ func TestTheUIDesignPromptsSayWhatToWriteAndFromWhat(t *testing.T) {
 		"design/reference/components.css", "sample content", "no client data")
 	for _, name := range []string{"ui-outline.md", "ui-recipes.md", "ui-screen.md"} {
 		holds(t, name, "Think briefly", "within your first", "turns", "even if it is rough")
-		if n := len(prompt(t, name)); n > 8<<10 {
+		// 8.5 KiB: the screen's prompt grew by the company's icons (change product-icons).
+		if n := len(prompt(t, name)); n > 8<<10+512 {
 			t.Errorf("%s is %d bytes; a prompt of this stage is short, so the session writes early", name, n)
 		}
 	}
@@ -1036,5 +1037,14 @@ func TestTheSpecReviewerJudgesATaskThatDisagreesWithTheLeafsRulesByTheRules(t *t
 		"It is not a finding")
 	if strings.Contains(prompt(t, "reviewer-spec.md"), "come before both") {
 		t.Error("reviewer-spec.md gives the order of a task's texts twice")
+	}
+}
+
+// The company's icons (change product-icons): a screen or a shell names one with an empty <svg data-icon>, from the
+// company's set only, where a product uses one; a company with no set has none, and a prototype then names none.
+func TestTheDesignPromptsNameTheCompanysIcons(t *testing.T) {
+	for _, file := range []string{"ui-screen.md", "ui-outline.md"} {
+		holds(t, file, `<svg data-icon="`, "icons/", "the company has no icon set", "name none",
+			"a status", "the theme switch", "a password", "beside a value", "never draw")
 	}
 }
