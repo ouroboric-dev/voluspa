@@ -1,0 +1,140 @@
+# A copy of the library graph voluspa/software (graphs/software/graph.yaml), as it is at the Voluspa commit
+# 3d1611f1e2402a28cd0cfc99da4a0d14512a29ad, for change checks-run-once (backlog B-380). It differs from software only
+# in this header, its name, and recheck: changed on land and move: land does not run the leaf's checks again on the
+# commit the task loop checked, with the same inputs, and the move does not run them again on the commit land landed;
+# the move always runs the acceptance check. software keeps running every check, so both graphs can be run on the same
+# brief and compared. checks_once_test.go fails when the two differ in anything else: a change to software is copied
+# here, or made in a new graph. Gungnir has no field for a graph's origin yet, so this header records it.
+#
+# The software graph, as a graph part (spec §3.12): the stages are the steps of Jormungandr, the UI design is the part
+# voluspa/ui-design, and every gate, publish, tasks, init, merge, pointer and grade node stays inline. The rules for
+# an author of a step or a node of this graph live here and in the steps' manifests.
+#
+# Typed boundaries: each agent, loop and reviewer declares the inputs its prompt is built from and the one contract it
+# returns. A node a gate or the secret scan re-runs (the planners, and the reuse review, which reuse-docs publishes)
+# declares `rejection` in its input, and a node a `back_to` names declares `refusal`.
+#
+name: software-checks-once
+version: 0.1.0
+schema: 3
+serves: [midgard-react, helheim-go]
+design_input: true
+# The turn cap and the time limit of each step, as parameters: `ygg run --set quality-turns=50` or
+# `--set quality-timeout=20m`, or factory.yaml's `params:`, changes them.
+# Each defaults to the step's own value; implementer-turns and implementer-timeout are the loop's.
+params:
+  design-turns: {kind: count, default: 30, min: 1, max: 200, sets: design.turns}
+  spec-turns: {kind: count, default: 40, min: 1, max: 200, sets: spec.turns}
+  conformance-turns: {kind: count, default: 15, min: 1, max: 200, sets: conformance.turns}
+  plan-turns: {kind: count, default: 40, min: 1, max: 200, sets: plan.turns}
+  reuse-review-turns: {kind: count, default: 15, min: 1, max: 200, sets: reuse-review.turns}
+  ui-outline-turns: {kind: count, default: 25, min: 1, max: 200, sets: ui-outline.turns}
+  ui-recipes-turns: {kind: count, default: 25, min: 1, max: 200, sets: ui-recipes.turns}
+  ui-screen-turns: {kind: count, default: 30, min: 1, max: 200, sets: ui-design.ui-screen.turns}
+  retro-turns: {kind: count, default: 40, min: 1, max: 200, sets: retro.turns}
+  implementer-turns: {kind: count, default: 60, min: 1, max: 200, sets: tasks.implement.turns}
+  spec-compliance-turns: {kind: count, default: 30, min: 1, max: 200, sets: tasks.implement.spec-compliance.turns}
+  simplicity-turns: {kind: count, default: 30, min: 1, max: 200, sets: tasks.implement.simplicity.turns}
+  quality-turns: {kind: count, default: 30, min: 1, max: 200, sets: tasks.implement.quality.turns}
+  design-timeout: {kind: duration, default: 20m, sets: design.timeout}
+  spec-timeout: {kind: duration, default: 30m, sets: spec.timeout}
+  conformance-timeout: {kind: duration, default: 20m, sets: conformance.timeout}
+  plan-timeout: {kind: duration, default: 30m, sets: plan.timeout}
+  reuse-review-timeout: {kind: duration, default: 10m, sets: reuse-review.timeout}
+  ui-outline-timeout: {kind: duration, default: 15m, sets: ui-outline.timeout}
+  ui-recipes-timeout: {kind: duration, default: 15m, sets: ui-recipes.timeout}
+  ui-screen-timeout: {kind: duration, default: 15m, sets: ui-design.ui-screen.timeout}
+  retro-timeout: {kind: duration, default: 30m, sets: retro.timeout}
+  implementer-timeout: {kind: duration, default: 30m, sets: tasks.implement.timeout}
+  spec-compliance-timeout: {kind: duration, default: 15m, sets: tasks.implement.spec-compliance.timeout}
+  simplicity-timeout: {kind: duration, default: 15m, sets: tasks.implement.simplicity.timeout}
+  quality-timeout: {kind: duration, default: 15m, sets: tasks.implement.quality.timeout}
+nodes:
+  - id: design
+    step: jormungandr/design
+  - id: design-gate
+    kind: gate
+    gate: design
+  - id: design-docs
+    kind: publish
+    from: design
+    to: docs
+  - id: spec
+    step: jormungandr/spec
+  - id: conformance
+    step: jormungandr/conformance
+    reviews: spec
+  - id: spec-gate
+    kind: gate
+    gate: spec
+    reruns: spec
+    deviation_from: conformance
+  - id: spec-docs
+    kind: publish
+    from: spec
+    to: docs
+  - graph: voluspa/ui-design
+  - id: plan
+    step: jormungandr/plan
+  - id: reuse-review
+    step: jormungandr/reuse-review
+    reviews: plan
+  - id: plan-docs
+    kind: publish
+    from: plan
+    to: docs
+  - id: reuse-docs
+    kind: publish
+    from: reuse-review
+    to: docs
+  - id: ready
+    kind: tasks
+    from: plan
+    leaves: docs/leaves.yaml
+    back_to: plan
+  - id: leaves
+    kind: init
+    from: docs/leaves.yaml
+  - id: plan-gate
+    kind: gate
+    gate: plan
+    reruns: plan
+  - id: tasks
+    kind: foreach
+    over: tasks
+    nodes:
+      - id: implement
+        loop: jormungandr/implement
+      - id: feature-gate
+        kind: gate
+        gate: feature
+      - id: merge-gate
+        kind: gate
+        gate: merge
+      - id: land
+        kind: merge
+        realm: leaf
+        recheck: changed
+        back_to: implement
+      - id: pointer-gate
+        kind: gate
+        gate: pointer
+      - id: contract-gate
+        kind: gate
+        gate: pointer-contract
+      - id: move
+        kind: pointer
+        realm: leaf
+        recheck: changed
+        acceptance: [accept]
+        generated: [REPOS.md, .ygg/impact.json]
+        timeout: 25m
+        back_to: implement
+  # The grade stops the sandboxes and grades the product; Odin skips it when factory.yaml has no grader. The
+  # retrospective runs after it, reads the record (the grade as totals only, if any), the ledger copy and the
+  # transcripts, and returns the retro. Its role, retrospective, is the operator's factory.yaml role, so the judge
+  # stays fixed across compared runs.
+  - id: grade
+    kind: grade
+  - id: retro
+    step: jormungandr/retro
