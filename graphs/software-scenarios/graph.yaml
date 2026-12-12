@@ -5,7 +5,8 @@
 # scenarios after the UI design, as the node write-scenarios (not scenarios, the name of the loop's built-in source),
 # with scenarios-docs, which publishes the feature files to docs/scenarios/, and the approval point scenarios, whose
 # page shows the contract beside them; the step plan-bound in the node plan (the id the content smoke's kit answers),
-# which gives each API task the operations it builds; the loop implement-scenarios, which runs the scenarios that are
+# which gives each API task the operations it builds and each task the scenarios it unblocks, with its input
+# feature-scenarios bound to write-scenarios; the loop implement-scenarios, which runs the scenarios that are
 # due as its last rung; acceptance: [accept, scenarios] on the move; and the parameters of the two new steps and
 # scenarios-timeout, the scenarios rung's time limit. Odin finds the contract and the scenarios by their outputs
 # (ygg.contract/v1, ygg.scenarios/v1), never by a node's id. software does not change, so both graphs can be run on
@@ -109,6 +110,7 @@ nodes:
     reruns: write-scenarios
   - id: plan
     step: jormungandr/plan-bound
+    bind: {feature-scenarios: write-scenarios}
   - id: reuse-review
     step: jormungandr/reuse-review
     reviews: plan

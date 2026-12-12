@@ -27,7 +27,8 @@ The graph library: one folder per graph, with its stage prompts.
   spec's publication, and `contract-docs` publishes it to `docs/contract/openapi.yaml`. After the UI design, the step
   `scenarios` runs as the node `write-scenarios`, since `scenarios` is the name of the loop's built-in source;
   `scenarios-docs` publishes its feature files to `docs/scenarios/`, and the approval point `scenarios`
-  (`scenarios-gate`) shows them beside the contract. The node `plan` uses the step `plan-bound`, the tasks loop uses
+  (`scenarios-gate`) shows them beside the contract. The node `plan` uses the step `plan-bound`, with its input
+  `feature-scenarios` bound to `write-scenarios`, so each task names the scenarios it unblocks; the tasks loop uses
   `implement-scenarios`, and the move's acceptance is `[accept, scenarios]`. The graph parameter `scenarios-timeout`
   (15m) sets `tasks.implement.scenarios-timeout`, the scenarios rung's time limit; `contract-*` and
   `write-scenarios-*` set the new steps' turns and time limits. Its header names the Voluspa commit it was copied from.

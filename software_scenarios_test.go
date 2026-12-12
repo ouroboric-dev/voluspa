@@ -175,9 +175,9 @@ func TestSoftwareScenariosValidatesAndLoads(t *testing.T) {
 			scenariosStep)
 	}
 	if p := flatNode(t, res.Flat, "plan"); !slices.Contains(p.Input, "contract") ||
-		schema.Contract(p.Output) != schema.ContractPlan {
-		t.Errorf("plan = input %v output %s, want plan-bound's: reads contract, writes %s", p.Input, p.Output,
-			schema.ContractPlan)
+		!slices.Contains(p.Input, scenariosStep) || schema.Contract(p.Output) != schema.ContractPlan {
+		t.Errorf("plan = input %v output %s, want plan-bound's: reads contract and %s, writes %s", p.Input, p.Output,
+			scenariosStep, schema.ContractPlan)
 	}
 	impl := flatNode(t, res.Flat, "implement")
 	if !impl.Scenarios || !slices.Contains(impl.Input, schema.SourceScenarios) {
@@ -208,13 +208,84 @@ func TestTheScenariosStepIsNotNamedScenarios(t *testing.T) {
 
 	// The node's id, and every key that names it, but not the parameters' names.
 	renamed := readGraphFile(t, softwareScenarios)
-	for _, key := range []string{"id: ", "from: ", "reruns: ", "sets: "} {
+	for _, key := range []string{"id: ", "from: ", "reruns: ", "sets: ", planScenariosInput + ": "} {
 		renamed = strings.ReplaceAll(renamed, key+scenariosStep, key+schema.SourceScenarios)
 	}
 	_, err := resolve(t, softwareScenarios, map[string]string{softwareScenarios: renamed}, nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "node "+schema.SourceScenarios+": the id is a built-in source's name") {
 		t.Errorf("%s with the scenarios step's node named %s: err = %v; want a refusal of the id as a built-in "+
 			"source's name", softwareScenarios, schema.SourceScenarios, err)
+	}
+}
+
+// planScenariosInput is plan-bound's input that reads the scenarios: the output of the node a graph binds to it.
+const planScenariosInput = "feature-scenarios"
+
+// planScenariosBind lists what is wrong with how the graph text binds the plan node's input feature-scenarios: it
+// must bind it, by name, to the one node that writes ygg.scenarios/v1, so that the flat plan node reads that node.
+func planScenariosBind(t *testing.T, text string) []string {
+	t.Helper()
+	g, err := schema.ParseGraphPart("graphs/"+softwareScenarios+"/graph.yaml", []byte(text))
+	if err != nil {
+		return []string{fmt.Sprintf("the graph does not parse: %v", err)}
+	}
+	var problems []string
+	var plan *schema.PartNode
+	walk(g.Nodes, func(n schema.PartNode) {
+		if n.ID == "plan" {
+			plan = &n
+		}
+	})
+	if plan == nil {
+		return []string{"the graph has no node plan"}
+	}
+	if slices.Contains(plan.Unbind, planScenariosInput) {
+		problems = append(problems, fmt.Sprintf("plan binds %s to null", planScenariosInput))
+	}
+	res, err := resolve(t, softwareScenarios, map[string]string{softwareScenarios: text}, nil, nil)
+	if err != nil {
+		return append(problems, fmt.Sprintf("the graph does not resolve: %v", err))
+	}
+	var writers []string
+	for _, n := range res.Flat.All() {
+		if schema.Contract(n.Output) == schema.ContractScenarios {
+			writers = append(writers, n.ID)
+		}
+	}
+	if len(writers) != 1 {
+		return append(problems, fmt.Sprintf("the nodes that write %s are %v, want one", schema.ContractScenarios, writers))
+	}
+	if got := plan.Bind[planScenariosInput]; got != writers[0] {
+		problems = append(problems, fmt.Sprintf("plan binds %s to %q, want %s, the node that writes %s",
+			planScenariosInput, got, writers[0], schema.ContractScenarios))
+	}
+	if in := flatNode(t, res.Flat, "plan").Input; !slices.Contains(in, writers[0]) {
+		problems = append(problems, fmt.Sprintf("the flat plan's input %v does not read %s", in, writers[0]))
+	}
+	return problems
+}
+
+// TestThePlanReadsTheScenarios: the plan node binds plan-bound's input feature-scenarios to the one node that writes
+// ygg.scenarios/v1, write-scenarios, so the plan names in each task the scenarios it unblocks (CS-T12b). The check
+// finds a null bind and a bind to another node: conformance, which resolves (Gungnir does not type a bind), and
+// contract, which the resolution refuses, as plan already reads it by name.
+func TestThePlanReadsTheScenarios(t *testing.T) {
+	text := readGraphFile(t, softwareScenarios)
+	for _, p := range planScenariosBind(t, text) {
+		t.Error(p)
+	}
+	bind := "bind: {" + planScenariosInput + ": " + scenariosStep + "}"
+	if strings.Count(text, bind) != 1 {
+		t.Fatalf("the graph holds %q %d times, want once", bind, strings.Count(text, bind))
+	}
+	for name, other := range map[string]string{
+		"a null bind":                    "bind: {" + planScenariosInput + ": null}",
+		"a bind to the conformance node": "bind: {" + planScenariosInput + ": conformance}",
+		"a bind to the contract node":    "bind: {" + planScenariosInput + ": contract}",
+	} {
+		if len(planScenariosBind(t, strings.Replace(text, bind, other, 1))) == 0 {
+			t.Errorf("%s: the check finds nothing", name)
+		}
 	}
 }
 
@@ -296,7 +367,7 @@ var softwareScenariosChanges = []struct{ copy, software string }{
 		"    gate: scenarios\n" +
 		"    reruns: write-scenarios\n",
 		"  - graph: voluspa/ui-design\n"},
-	{"    step: jormungandr/plan-bound\n", "    step: jormungandr/plan\n"},
+	{"    step: jormungandr/plan-bound\n    bind: {feature-scenarios: write-scenarios}\n", "    step: jormungandr/plan\n"},
 	{"        loop: jormungandr/implement-scenarios\n", "        loop: jormungandr/implement\n"},
 	{"        acceptance: [accept, scenarios]\n", "        acceptance: [accept]\n"},
 }
@@ -359,6 +430,12 @@ func TestTheSoftwareScenariosDriftTestFailsOnDrift(t *testing.T) {
 		{"software-scenarios changes the move's timeout", softwareScenarios, "timeout: 25m", "timeout: 30m"},
 		{"software-scenarios loses the contract", softwareScenarios, "  - id: contract\n    step: jormungandr/contract\n", ""},
 		{"software-scenarios uses plan", softwareScenarios, "jormungandr/plan-bound", "jormungandr/plan"},
+		{"software-scenarios loses the plan's bind", softwareScenarios,
+			"    bind: {feature-scenarios: write-scenarios}\n", ""},
+		{"software-scenarios binds the plan's scenarios to null", softwareScenarios,
+			"{feature-scenarios: write-scenarios}", "{feature-scenarios: null}"},
+		{"software-scenarios binds the plan's scenarios to the contract", softwareScenarios,
+			"{feature-scenarios: write-scenarios}", "{feature-scenarios: contract}"},
 		{"software-scenarios uses implement", softwareScenarios, "jormungandr/implement-scenarios", "jormungandr/implement"},
 		{"software-scenarios loses the scenarios acceptance", softwareScenarios, "[accept, scenarios]", "[accept]"},
 		{"software-scenarios names the step scenarios", softwareScenarios, "  - id: write-scenarios\n",
