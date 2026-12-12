@@ -16,6 +16,12 @@ The graph library: one folder per graph, with its stage prompts.
   `graph.yaml` and the `prompts/` the graph names, and no recipe (no checks, leaf, sandbox or services).
 - Holds `software`, 0.1.0: the graph of a software product (spec §4.2) and the prompts of its planning stages and
   its three reviewers. It moved here from `midgard-react` with its prompts byte for byte.
+- Holds `software-checks-once`, 0.1.0, in `graphs/` (change checks-run-once, backlog B-380): a copy of the library
+  graph `voluspa/software` whose `land` and `move` say `recheck: changed`. Land does not run the leaf's checks again
+  on the commit the task loop checked, with the same inputs; the move does not run them again on the commit land
+  landed, and always runs the acceptance check. `software` keeps `always`, so the two can be run on the same brief
+  and compared. Its header names the Voluspa commit it was copied from. `checks_once_test.go` fails when it differs
+  from `software` in anything but its header, its name and those two lines.
 - The nodes `spec` and `plan` declare `realm_rules` (change given-up-tasks, spec §4.2 and §9.4): Odin gives their
   authors each realm's rules file, the `AGENTS.md` its leaves hold. Their prompts say that a requirement or a task
   never says otherwise than a rule of its leaf's realm and repeats none, and that an author who needs otherwise
