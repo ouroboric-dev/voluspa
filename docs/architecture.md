@@ -22,6 +22,12 @@ The graph library: one folder per graph, with its stage prompts.
   landed, and always runs the acceptance check. `software` keeps `always`, so the two can be run on the same brief
   and compared. Its header names the Voluspa commit it was copied from. `checks_once_test.go` fails when it differs
   from `software` in anything but its header, its name and those two lines.
+- Holds `change`, 0.1.0, in `graphs/` (change 2026-12-12-change-graph, spec §3.1): the graph that plans and builds a
+  change to an existing project, `serves: [nidavellir-go]`. A proposal, a delta spec and a plan, each gated and
+  published into the project's change folder (`layout: change`), then the tasks loop (the loop `implement` with
+  `ui-design` unbound, `land` and `move` with `recheck: changed`, no `generated`), the grade and the retro. Its steps
+  are Jormungandr's (`proposal`, `change-spec`, `change-plan`, and the reused `conformance`, `reuse-review`, `retro`).
+  It changes no other graph. `TestTheChangeGraphResolves` checks its nodes, binds, layouts and parameters.
 - The nodes `spec` and `plan` declare `realm_rules` (change given-up-tasks, spec §4.2 and §9.4): Odin gives their
   authors each realm's rules file, the `AGENTS.md` its leaves hold. Their prompts say that a requirement or a task
   never says otherwise than a rule of its leaf's realm and repeats none, and that an author who needs otherwise

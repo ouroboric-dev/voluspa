@@ -6,6 +6,11 @@ Part of [Yggdrasil](https://github.com/ouroboric-dev/yggdrasil), the agentic fac
 [Ouroboric](https://github.com/ouroboric-dev/ouroboric). Work on it from the Yggdrasil umbrella,
 which holds every component as a submodule and builds them together through `go.work`.
 
+## Graphs
+
+`software`, `software-checks-once` and `change` (the graph that plans and builds a change to an existing project),
+in `graphs/`.
+
 ## Build and test
 
 ```bash
