@@ -1,0 +1,115 @@
+# The graph change: it plans and builds a change to an existing project. It follows the change graph design and spec
+# (change 2026-12-12-change-graph, spec section 3.1): a proposal, a spec that is a delta, and a plan, each behind a
+# gate and published into the project's change folder (`layout: change`), then the tasks loop that implements, lands and
+# moves each task, then the grade and the retro. The change request is the run's brief; the project is read through the
+# source `project`, and the loop leaves `ui-design` unbound. It follows `software`'s shape (graphs/software/graph.yaml)
+# and its steps are Jormungandr's. It changes no other graph: software, software-checks-once and software-scenarios stay
+# as they are.
+#
+name: change
+version: 0.1.0
+schema: 3
+serves: [nidavellir-go]
+# The turn cap and the time limit of each step, as parameters: `ygg run --set quality-turns=50` or
+# `--set quality-timeout=20m`, or factory.yaml's `params:`, changes them.
+# Each defaults to the step's own value; implementer-turns and implementer-timeout are the loop's.
+params:
+  proposal-turns: {kind: count, default: 40, min: 1, max: 200, sets: proposal.turns}
+  spec-turns: {kind: count, default: 40, min: 1, max: 200, sets: spec.turns}
+  conformance-turns: {kind: count, default: 15, min: 1, max: 200, sets: conformance.turns}
+  plan-turns: {kind: count, default: 40, min: 1, max: 200, sets: plan.turns}
+  reuse-review-turns: {kind: count, default: 15, min: 1, max: 200, sets: reuse-review.turns}
+  retro-turns: {kind: count, default: 40, min: 1, max: 200, sets: retro.turns}
+  implementer-turns: {kind: count, default: 60, min: 1, max: 200, sets: tasks.implement.turns}
+  spec-compliance-turns: {kind: count, default: 30, min: 1, max: 200, sets: tasks.implement.spec-compliance.turns}
+  simplicity-turns: {kind: count, default: 30, min: 1, max: 200, sets: tasks.implement.simplicity.turns}
+  quality-turns: {kind: count, default: 30, min: 1, max: 200, sets: tasks.implement.quality.turns}
+  proposal-timeout: {kind: duration, default: 30m, sets: proposal.timeout}
+  spec-timeout: {kind: duration, default: 30m, sets: spec.timeout}
+  conformance-timeout: {kind: duration, default: 20m, sets: conformance.timeout}
+  plan-timeout: {kind: duration, default: 30m, sets: plan.timeout}
+  reuse-review-timeout: {kind: duration, default: 10m, sets: reuse-review.timeout}
+  retro-timeout: {kind: duration, default: 30m, sets: retro.timeout}
+  implementer-timeout: {kind: duration, default: 30m, sets: tasks.implement.timeout}
+  spec-compliance-timeout: {kind: duration, default: 15m, sets: tasks.implement.spec-compliance.timeout}
+  simplicity-timeout: {kind: duration, default: 15m, sets: tasks.implement.simplicity.timeout}
+  quality-timeout: {kind: duration, default: 15m, sets: tasks.implement.quality.timeout}
+nodes:
+  - id: proposal
+    step: jormungandr/proposal
+  - id: proposal-gate
+    kind: gate
+    gate: design
+  - id: proposal-docs
+    kind: publish
+    from: proposal
+    to: docs
+    layout: change
+  - id: spec
+    step: jormungandr/change-spec
+  - id: conformance
+    step: jormungandr/conformance
+    reviews: spec
+    bind: {design: proposal}
+  - id: spec-gate
+    kind: gate
+    gate: spec
+    reruns: spec
+    deviation_from: conformance
+  - id: spec-docs
+    kind: publish
+    from: spec
+    to: docs
+    layout: change
+  - id: plan
+    step: jormungandr/change-plan
+  - id: reuse-review
+    step: jormungandr/reuse-review
+    reviews: plan
+  - id: plan-docs
+    kind: publish
+    from: plan
+    to: docs
+    layout: change
+  - id: ready
+    kind: tasks
+    from: plan
+    back_to: plan
+  - id: plan-gate
+    kind: gate
+    gate: plan
+    reruns: plan
+  - id: tasks
+    kind: foreach
+    over: tasks
+    nodes:
+      - id: implement
+        loop: jormungandr/implement
+        bind: {ui-design: null}
+      - id: feature-gate
+        kind: gate
+        gate: feature
+      - id: merge-gate
+        kind: gate
+        gate: merge
+      - id: land
+        kind: merge
+        realm: leaf
+        recheck: changed
+        back_to: implement
+      - id: pointer-gate
+        kind: gate
+        gate: pointer
+      - id: move
+        kind: pointer
+        realm: leaf
+        recheck: changed
+        acceptance: [accept]
+        timeout: 25m
+        back_to: implement
+  # The grade stops the sandboxes and grades the product; Odin skips it when factory.yaml has no grader. The
+  # retrospective runs after it and reads the record, the ledger copy and the transcripts.
+  - id: grade
+    kind: grade
+  - id: retro
+    step: jormungandr/retro

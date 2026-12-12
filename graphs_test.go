@@ -177,3 +177,123 @@ func TestSoftwareKeepsEveryGateInline(t *testing.T) {
 		t.Errorf("inline node order = %v, want %v", order, legacy)
 	}
 }
+
+// TestTheChangeGraphResolves: the graph change, which plans and builds a change to an existing project (change graph
+// spec §3.1), parses against Gungnir and has the nodes, binds, layouts and parameters the spec lists. Voluspa has no
+// dependency on Jormungandr, so resolving its steps happens in Odin's smoke, not here.
+func TestTheChangeGraphResolves(t *testing.T) {
+	g := parseGraphPart(t, "change")
+	if g.Name != "change" || g.Version != "0.1.0" || g.Schema != 3 || !slices.Equal(g.Serves, []string{"nidavellir-go"}) || g.DesignInput {
+		t.Errorf("graph = %s %s schema %d serves %v design_input %v, want change 0.1.0 schema 3 serves [nidavellir-go] and no design_input",
+			g.Name, g.Version, g.Schema, g.Serves, g.DesignInput)
+	}
+
+	var ids []string
+	byID := map[string]schema.PartNode{}
+	var tasks []string
+	for _, n := range g.Nodes {
+		ids = append(ids, n.ID)
+		byID[n.ID] = n
+	}
+	wantIDs := []string{"proposal", "proposal-gate", "proposal-docs", "spec", "conformance", "spec-gate", "spec-docs",
+		"plan", "reuse-review", "plan-docs", "ready", "plan-gate", "tasks", "grade", "retro"}
+	if !slices.Equal(ids, wantIDs) {
+		t.Fatalf("node ids = %v, want %v", ids, wantIDs)
+	}
+	for _, n := range byID["tasks"].Body {
+		tasks = append(tasks, n.ID)
+		byID["tasks/"+n.ID] = n
+	}
+	wantTasks := []string{"implement", "feature-gate", "merge-gate", "land", "pointer-gate", "move"}
+	if !slices.Equal(tasks, wantTasks) {
+		t.Fatalf("tasks body = %v, want %v", tasks, wantTasks)
+	}
+
+	for id, step := range map[string]string{"proposal": "jormungandr/proposal", "spec": "jormungandr/change-spec",
+		"conformance": "jormungandr/conformance", "plan": "jormungandr/change-plan",
+		"reuse-review": "jormungandr/reuse-review", "retro": "jormungandr/retro"} {
+		if byID[id].Step != step {
+			t.Errorf("node %s step = %q, want %q", id, byID[id].Step, step)
+		}
+	}
+	if c := byID["conformance"]; c.Reviews != "spec" || !reflect.DeepEqual(c.Bind, map[string]string{"design": "proposal"}) {
+		t.Errorf("conformance reviews %q binds %v, want reviews spec and bind design: proposal", c.Reviews, c.Bind)
+	}
+	if r := byID["reuse-review"]; r.Reviews != "plan" || len(r.Bind) != 0 {
+		t.Errorf("reuse-review reviews %q binds %v, want reviews plan and no bind", r.Reviews, r.Bind)
+	}
+	if g := byID["proposal-gate"]; g.Kind != schema.KindGate || g.Gate != "design" || g.Reruns != "" {
+		t.Errorf("proposal-gate = %+v, want gate design", g.Node)
+	}
+	if g := byID["spec-gate"]; g.Gate != "spec" || g.Reruns != "spec" || g.DeviationFrom != "conformance" {
+		t.Errorf("spec-gate = gate %q reruns %q deviation_from %q", g.Gate, g.Reruns, g.DeviationFrom)
+	}
+	if g := byID["plan-gate"]; g.Gate != "plan" || g.Reruns != "plan" {
+		t.Errorf("plan-gate = gate %q reruns %q", g.Gate, g.Reruns)
+	}
+	for id, from := range map[string]string{"proposal-docs": "proposal", "spec-docs": "spec", "plan-docs": "plan"} {
+		if n := byID[id]; n.Kind != schema.KindPublish || n.From != from || n.To != "docs" || n.Layout != schema.LayoutChange {
+			t.Errorf("%s = publish from %q to %q layout %q, want from %s to docs layout change", id, n.From, n.To, n.Layout, from)
+		}
+	}
+	if r := byID["ready"]; r.Kind != schema.KindTasks || r.From != "plan" || r.BackTo != "plan" || r.Leaves != "" {
+		t.Errorf("ready = from %q back_to %q leaves %q, want from plan back_to plan and no leaves", r.From, r.BackTo, r.Leaves)
+	}
+	if im := byID["tasks/implement"]; im.Loop != "jormungandr/implement" || !reflect.DeepEqual(im.Unbind, []string{"ui-design"}) || len(im.Bind) != 0 {
+		t.Errorf("implement = loop %q unbind %v bind %v, want loop jormungandr/implement unbinding [ui-design]", im.Loop, im.Unbind, im.Bind)
+	}
+	for _, id := range []string{"land", "move"} {
+		n := byID["tasks/"+id]
+		if n.Recheck != schema.RecheckChanged || n.BackTo != "implement" {
+			t.Errorf("%s = recheck %q back_to %q, want changed, implement", id, n.Recheck, n.BackTo)
+		}
+	}
+	if m := byID["tasks/move"]; !slices.Equal(m.Acceptance, []string{"accept"}) || len(m.Generated) != 0 {
+		t.Errorf("move acceptance %v generated %v, want [accept] and none", m.Acceptance, m.Generated)
+	}
+	for _, id := range wantTasks {
+		if byID["tasks/"+id].Gate == "pointer-contract" {
+			t.Errorf("tasks has a pointer-contract gate")
+		}
+	}
+
+	turns := map[string]struct {
+		sets string
+		def  int
+	}{
+		"proposal-turns": {"proposal.turns", 40}, "spec-turns": {"spec.turns", 40},
+		"conformance-turns": {"conformance.turns", 15}, "plan-turns": {"plan.turns", 40},
+		"reuse-review-turns": {"reuse-review.turns", 15}, "retro-turns": {"retro.turns", 40},
+		"implementer-turns":     {"tasks.implement.turns", 60},
+		"spec-compliance-turns": {"tasks.implement.spec-compliance.turns", 30},
+		"simplicity-turns":      {"tasks.implement.simplicity.turns", 30},
+		"quality-turns":         {"tasks.implement.quality.turns", 30},
+	}
+	timeouts := map[string]struct {
+		sets string
+		def  string
+	}{
+		"proposal-timeout": {"proposal.timeout", "30m"}, "spec-timeout": {"spec.timeout", "30m"},
+		"conformance-timeout": {"conformance.timeout", "20m"}, "plan-timeout": {"plan.timeout", "30m"},
+		"reuse-review-timeout": {"reuse-review.timeout", "10m"}, "retro-timeout": {"retro.timeout", "30m"},
+		"implementer-timeout":     {"tasks.implement.timeout", "30m"},
+		"spec-compliance-timeout": {"tasks.implement.spec-compliance.timeout", "15m"},
+		"simplicity-timeout":      {"tasks.implement.simplicity.timeout", "15m"},
+		"quality-timeout":         {"tasks.implement.quality.timeout", "15m"},
+	}
+	if len(g.Params) != len(turns)+len(timeouts) {
+		t.Errorf("the graph has %d parameters, want %d", len(g.Params), len(turns)+len(timeouts))
+	}
+	for name, w := range turns {
+		p, ok := g.Params[name]
+		if !ok || p.Kind != schema.ParamCount || p.Default != w.def || p.Sets != w.sets {
+			t.Errorf("param %s = %+v (present %v), want count default %d sets %s", name, p, ok, w.def, w.sets)
+		}
+	}
+	for name, w := range timeouts {
+		p, ok := g.Params[name]
+		if !ok || p.Kind != schema.ParamDuration || p.Default != w.def || p.Sets != w.sets {
+			t.Errorf("param %s = %+v (present %v), want duration default %s sets %s", name, p, ok, w.def, w.sets)
+		}
+	}
+}
