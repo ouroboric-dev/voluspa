@@ -1,0 +1,4 @@
+version: 1
+guarded:
+  - path: "**/graph.yaml"
+    why: "every graph is guarded whole; a change adds a new graph"
