@@ -90,7 +90,7 @@ func TestTheLibraryGraphsParse(t *testing.T) {
 	if lib.Name != "voluspa" || !slices.Equal(lib.Levels, []schema.Level{schema.LevelGraph}) {
 		t.Errorf("library = %+v, want name voluspa and levels [graphs]", lib)
 	}
-	for _, name := range []string{"software", "ui-design", checksOnce} {
+	for _, name := range []string{"software", "ui-design", checksOnce, "software-contract"} {
 		g := parseGraphPart(t, name)
 		walk(g.Nodes, func(n schema.PartNode) {
 			_, ref, ok := n.Use()
