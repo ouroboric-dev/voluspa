@@ -8,8 +8,8 @@ which holds every component as a submodule and builds them together through `go.
 
 ## Graphs
 
-`software`, `software-checks-once` and `change` (the graph that plans and builds a change to an existing project),
-in `graphs/`.
+`software`, `software-checks-once`, `software-scenarios` (`software` with a binding API contract and scenarios) and
+`change` (the graph that plans and builds a change to an existing project), in `graphs/`.
 
 ## Build and test
 
