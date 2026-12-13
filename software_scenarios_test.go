@@ -32,14 +32,15 @@ const softwareScenarios = "software-scenarios"
 // because that is the name of the loop's built-in source (schema.SourceScenarios), and a node id may not be one.
 const scenariosStep = "write-scenarios"
 
-// jormungandrDir is the folder of the Jormungandr this module pins (go.mod), from the module cache: the steps and
-// the loops the graphs use, as Odin reads them at that commit.
+// jormungandrDir is the folder of the Jormungandr the build uses: the module go.mod pins, from the module cache, or
+// the go.work copy when one is used. It holds the steps and the loops the graphs use. Under the Yggdrasil umbrella's
+// go.work, the tests that resolve need its engine/jormungandr at go.mod's pin or later.
 func jormungandrDir(t *testing.T) string {
 	t.Helper()
 	out, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/ouroboric-dev/jormungandr").Output()
 	dir := strings.TrimSpace(string(out))
 	if err != nil || dir == "" {
-		t.Fatalf("the folder of the pinned Jormungandr: %q, %v", dir, err)
+		t.Fatalf("the folder of Jormungandr: %q, %v", dir, err)
 	}
 	return dir
 }
@@ -73,7 +74,7 @@ func readFileString(t *testing.T, name string) string {
 }
 
 // resolve flattens voluspa/<graph> through Gungnir's process package, as ygg run --graph does, with this library
-// (edits in place) and the pinned Jormungandr, and the parameters run (--set) and factory (factory.yaml) give.
+// (edits in place) and Jormungandr (jormungandrDir), and the parameters run (--set) and factory (factory.yaml) give.
 func resolve(t *testing.T, graph string, edits map[string]string, run map[string]string, factory map[string]any) (*process.Resolved, error) {
 	t.Helper()
 	return process.Resolve(process.Request{
@@ -115,10 +116,10 @@ func flatIDs(nodes []schema.Node) []string {
 }
 
 // TestSoftwareScenariosValidatesAndLoads: the graph parses against Gungnir's graph schema under its own name and
-// version, and ygg run --graph voluspa/software-scenarios finds it and flattens it with the pinned Jormungandr. The flat
-// graph is software's, with the contract and its publication after the spec's, the scenarios step, its publication
-// and its approval point after the UI design, plan-bound in the plan node, and the loop implement-scenarios, whose
-// move runs the scenarios with the acceptance check.
+// version, and ygg run --graph voluspa/software-scenarios finds it and flattens it with Jormungandr (jormungandrDir).
+// The flat graph is software's, with the contract and its publication after the spec's, the scenarios step, its
+// publication and its approval point after the UI design, plan-bound in the plan node, and the loop
+// implement-scenarios, whose move runs the scenarios with the acceptance check.
 func TestSoftwareScenariosValidatesAndLoads(t *testing.T) {
 	g := parseGraphPart(t, softwareScenarios)
 	if g.Name != softwareScenarios || g.Version != "0.1.0" {
@@ -462,13 +463,15 @@ func TestTheSoftwareScenariosDriftTestFailsOnDrift(t *testing.T) {
 	}
 }
 
+// softwareSHA256 is the SHA-256 of graphs/software/graph.yaml's bytes, the graph the copies come from.
+const softwareSHA256 = "8f437315c2048c617a59c18b3ec8c09be45dd96e8e583eb00993b268865df8b1"
+
 // existingGraphs are the graph files that were in Voluspa before software-scenarios, with the SHA-256 of their bytes;
-// and for those ygg run runs, the SHA-256 of the flat graph they resolve to with the pinned Jormungandr, the
+// and for those ygg run runs, the SHA-256 of the flat graph they resolve to with Jormungandr (jormungandrDir), the
 // fingerprint's flat_sha256 (process library spec §3.8). Adding software-scenarios changes none of them. A change of
 // one of these graphs, or of a Jormungandr part one of them uses, is a change of its own, which moves its pin here.
 var existingGraphs = []struct{ file, graph, sha256, flat string }{
-	{"graphs/software/graph.yaml", "software",
-		"8f437315c2048c617a59c18b3ec8c09be45dd96e8e583eb00993b268865df8b1",
+	{"graphs/software/graph.yaml", "software", softwareSHA256,
 		"4e3810347a655aab7058366e2e62db1b4abaf51035c313b9e5211627ff09852b"},
 	{"graphs/software-checks-once/graph.yaml", checksOnce,
 		"8b7d1869568588dcd419dec14e31f2e3d30e93607cafaa4a44e6aecc3612bb65",
@@ -493,6 +496,52 @@ func TestTheExistingGraphsDoNotChange(t *testing.T) {
 		}
 		if got := mustResolve(t, g.graph, nil, nil).Record.FlatSHA256; got != g.flat {
 			t.Errorf("voluspa/%s resolves to another flat graph: flat_sha256 %s, pinned %s", g.graph, got, g.flat)
+		}
+	}
+}
+
+// copiedFrom lists what is wrong with the Voluspa commit a copy's header names: it names none, or more than one; this
+// repository's history does not hold it; or graphs/software/graph.yaml at that commit is not software's pinned bytes.
+func copiedFrom(head string) []string {
+	commits := regexp.MustCompile(`\b[0-9a-f]{40}\b`).FindAllString(head, -1)
+	if len(commits) != 1 {
+		return []string{fmt.Sprintf("the header names %d Voluspa commits (40 hex), want one", len(commits))}
+	}
+	data, err := exec.Command("git", "show", commits[0]+":graphs/software/graph.yaml").Output()
+	if err != nil {
+		return []string{fmt.Sprintf("graphs/software/graph.yaml at the commit %s cannot be read: %v", commits[0], err)}
+	}
+	if sum := sha256.Sum256(data); hex.EncodeToString(sum[:]) != softwareSHA256 {
+		return []string{fmt.Sprintf("graphs/software/graph.yaml at the commit %s is not software as it is pinned "+
+			"(sha256 %s): name the commit the copy was made from", commits[0], softwareSHA256)}
+	}
+	return nil
+}
+
+// TestTheCopiesNameTheCommitTheyCameFrom: the header of each copy of software names a Voluspa commit whose
+// graphs/software/graph.yaml is software's pinned bytes. A commit no history holds, one whose software differs, and a
+// header that names two commits are each found. It reads the history, so it skips in a shallow clone (CI's checkout).
+func TestTheCopiesNameTheCommitTheyCameFrom(t *testing.T) {
+	out, err := exec.Command("git", "rev-parse", "--is-shallow-repository").Output()
+	if err != nil {
+		t.Fatalf("git rev-parse --is-shallow-repository: %v", err)
+	}
+	if strings.TrimSpace(string(out)) == "true" {
+		t.Skip("the clone is shallow: it holds no commit a header names")
+	}
+	for _, name := range []string{softwareScenarios, checksOnce} {
+		head, _ := header(readGraphFile(t, name))
+		for _, p := range copiedFrom(head) {
+			t.Errorf("graphs/%s: %s", name, p)
+		}
+	}
+	for name, head := range map[string]string{
+		"forty zeros":                     "# at the Voluspa commit 0000000000000000000000000000000000000000\n",
+		"a commit whose software differs": "# at the Voluspa commit dbce79072bc9af3c885cce04dc63c7346ce8bab3\n",
+		"two commits":                     "# da37a4b09d2c4a538795506343db578c9c3fcbc7 or dbce79072bc9af3c885cce04dc63c7346ce8bab3\n",
+	} {
+		if len(copiedFrom(head)) == 0 {
+			t.Errorf("%s: the check finds nothing", name)
 		}
 	}
 }

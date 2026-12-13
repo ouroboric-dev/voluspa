@@ -180,7 +180,7 @@ func TestSoftwareKeepsEveryGateInline(t *testing.T) {
 
 // TestTheChangeGraphResolves: the graph change, which plans and builds a change to an existing project (change graph
 // spec §3.1), parses against Gungnir and has the nodes, binds, layouts and parameters the spec lists. It resolves with
-// the pinned Jormungandr in TestTheExistingGraphsDoNotChange; Odin's smoke runs it.
+// Jormungandr in TestTheExistingGraphsDoNotChange; Odin's smoke runs it.
 func TestTheChangeGraphResolves(t *testing.T) {
 	g := parseGraphPart(t, "change")
 	if g.Name != "change" || g.Version != "0.1.0" || g.Schema != 3 || !slices.Equal(g.Serves, []string{"nidavellir-go"}) || g.DesignInput {

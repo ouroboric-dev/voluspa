@@ -32,8 +32,8 @@ The graph library: one folder per graph, with its stage prompts.
   `implement-scenarios`, and the move's acceptance is `[accept, scenarios]`. The graph parameter `scenarios-timeout`
   (15m) sets `tasks.implement.scenarios-timeout`, the scenarios rung's time limit; `contract-*` and
   `write-scenarios-*` set the new steps' turns and time limits. Its header names the Voluspa commit it was copied from.
-  `software_scenarios_test.go` fails when it differs from `software` in anything else, and resolves it with the
-  pinned Jormungandr.
+  `software_scenarios_test.go` fails when it differs from `software` in anything else, and resolves it with
+  Jormungandr's steps and loops.
 - Holds `change`, 0.1.0, in `graphs/` (change 2026-12-12-change-graph, spec §3.1): the graph that plans and builds a
   change to an existing project, `serves: [nidavellir-go]`. A proposal, a delta spec and a plan, each gated and
   published into the project's change folder (`layout: change`), then the tasks loop (the loop `implement` with
@@ -82,18 +82,22 @@ The graph library: one folder per graph, with its stage prompts.
 
 ## Depends on
 
-- Gungnir's schemas: the pack and the graph (`graph.yaml` holds `schema: 2`), and its `process` package, which the
-  tests resolve the library graphs with.
-- Jormungandr, pinned in `go.mod` for the tests only: the steps and loops the graphs use, read from the module at its
-  pinned commit.
+- Gungnir's schemas: the pack and the graph (each graph in `graphs/` holds `schema: 3`; the legacy pack's
+  `software/graph.yaml` holds `schema: 2`), and its `process` package, which the tests resolve the library graphs
+  with.
+- Jormungandr, in `go.mod` for the tests only (Go has no test-only scope): the steps and loops the graphs use, read
+  from the module `go.mod` pins, or from the `go.work` copy when one is used. Under the Yggdrasil umbrella's
+  `go.work`, the tests that resolve need its `engine/jormungandr` at the pinned commit or later.
 - Havamal's `ponytail-review` skill, for the reuse review and the simplicity reviewer.
 - The operator's `factory.yaml` defines the roles `planner`, `implementer` and `reviewer` the graph names.
 
 ## Tests
 
 `go test ./...` checks each graph pack, its graph and its prompts against Gungnir's schemas. It resolves `software`,
-`software-checks-once`, `software-scenarios` and `change` as `ygg run --graph` does, with the pinned Jormungandr, and
-pins the bytes and the flat graph of each graph that was there before `software-scenarios`. The examples of the
+`software-checks-once`, `software-scenarios` and `change` as `ygg run --graph` does, with the Jormungandr `go.mod`
+pins (or the `go.work` copy when one is used), and pins the bytes and the flat graph of each graph that was there
+before `software-scenarios`. Each copy of `software` names in its header a Voluspa commit whose `software` is the
+pinned bytes; that test reads the history, so it skips in a shallow clone. The examples of the
 UI prompts are read by Gungnir's own checks (`CheckPrototype`, `CheckShell` and the contracts), with the layout
 classes and a button variant as a design input gives them, and the numbers the prompts name are Gungnir's
 constants.
