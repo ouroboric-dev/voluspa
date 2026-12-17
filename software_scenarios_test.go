@@ -464,7 +464,7 @@ func TestTheSoftwareScenariosDriftTestFailsOnDrift(t *testing.T) {
 }
 
 // softwareSHA256 is the SHA-256 of graphs/software/graph.yaml's bytes, the graph the copies come from.
-const softwareSHA256 = "8f437315c2048c617a59c18b3ec8c09be45dd96e8e583eb00993b268865df8b1"
+const softwareSHA256 = "fed867f2b142caeb1964acd6e42f54fa6801904af8338a3a886dd865799a743f"
 
 // existingGraphs are the graph files that were in Voluspa before software-scenarios, with the SHA-256 of their bytes;
 // and for those ygg run runs, the SHA-256 of the flat graph they resolve to with Jormungandr (jormungandrDir), the
@@ -474,7 +474,7 @@ var existingGraphs = []struct{ file, graph, sha256, flat string }{
 	{"graphs/software/graph.yaml", "software", softwareSHA256,
 		"4e3810347a655aab7058366e2e62db1b4abaf51035c313b9e5211627ff09852b"},
 	{"graphs/software-checks-once/graph.yaml", checksOnce,
-		"8b7d1869568588dcd419dec14e31f2e3d30e93607cafaa4a44e6aecc3612bb65",
+		"8969887cc835be982b72cfc8408123cabf3739cbc85ee70920b789693d23085a",
 		"c7ebcd8baaa3153ee0806e9fbd91c3dccc3a8a3a4eec1f8c6d18f8b992a87d67"},
 	{"graphs/change/graph.yaml", "change",
 		"91ed62837bf54eb5fc6833877f69b52c04497f93a7c10c958b85476fa6b9c0de",

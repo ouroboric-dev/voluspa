@@ -1048,3 +1048,23 @@ func TestTheDesignPromptsNameTheCompanysIcons(t *testing.T) {
 			"a status", "the theme switch", "a password", "beside a value", "never draw")
 	}
 }
+
+// The spec prompt does not force a web app on a product that has none (change 2026-12-17-go-only-accept): it offers the
+// Go tool realm, allows an API alone and a tool alone, and keeps the two leaves of a product with a web app.
+func TestTheSpecPromptAllowsAProductWithNoWebApp(t *testing.T) {
+	spec := strings.Join(strings.Fields(prompt(t, "spec.md")), " ")
+	for _, want := range []string{
+		"`nidavellir-go` 0.1.0 (a Go command-line or desktop tool)",
+		"A product that has no screens has the API leaf alone",
+		"Never add a web app only to pass a check",
+		"A product with a web app has two leaves",
+		"`repos/web` and `repos/api`, and no other",
+	} {
+		if !strings.Contains(spec, want) {
+			t.Errorf("spec.md lacks %q", want)
+		}
+	}
+	if strings.Contains(spec, "Every product has two leaves") {
+		t.Error("spec.md still says every product has two leaves")
+	}
+}

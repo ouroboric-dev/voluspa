@@ -297,3 +297,17 @@ func TestTheChangeGraphResolves(t *testing.T) {
 		}
 	}
 }
+
+// The graphs that build a product serve the three build realms (change 2026-12-17-go-only-accept): a project with no web
+// leaf, an API alone or a Go tool, is not refused at start. The change graph serves the tool realm only.
+func TestTheSoftwareGraphsServeEveryBuildRealm(t *testing.T) {
+	want := []string{"midgard-react", "helheim-go", "nidavellir-go"}
+	for _, name := range []string{"software", "software-scenarios", "software-checks-once"} {
+		res := mustResolve(t, name, nil, nil)
+		got := slices.Clone(res.Serves)
+		slices.Sort(got)
+		if w := slices.Sorted(slices.Values(want)); !slices.Equal(got, w) {
+			t.Errorf("%s serves %v, want %v", name, res.Serves, want)
+		}
+	}
+}
