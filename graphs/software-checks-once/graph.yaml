@@ -1,5 +1,5 @@
 # A copy of the library graph voluspa/software (graphs/software/graph.yaml), as it is at the Voluspa commit
-# 3d1611f1e2402a28cd0cfc99da4a0d14512a29ad, for change checks-run-once (backlog B-380). It differs from software only
+# 4abde987eb12ca5e4e6524161344668d4a53e594, for change checks-run-once (backlog B-380). It differs from software only
 # in this header, its name, and recheck: changed on land and move: land does not run the leaf's checks again on the
 # commit the task loop checked, with the same inputs, and the move does not run them again on the commit land landed;
 # the move always runs the acceptance check. software keeps running every check, so both graphs can be run on the same
