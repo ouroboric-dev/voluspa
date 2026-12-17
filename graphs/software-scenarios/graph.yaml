@@ -1,5 +1,5 @@
 # A copy of the library graph voluspa/software (graphs/software/graph.yaml), as it is at the Voluspa commit
-# da37a4b09d2c4a538795506343db578c9c3fcbc7, for change binding-contract-and-scenarios (backlog B-336). It differs from
+# 4abde987eb12ca5e4e6524161344668d4a53e594, for change binding-contract-and-scenarios (backlog B-336). It differs from
 # software only in this header, its name, and the parts of a binding API contract and of scenarios: the step contract
 # after the spec's publication, with contract-docs, which publishes it to docs/contract/openapi.yaml; the step
 # scenarios after the UI design, as the node write-scenarios (not scenarios, the name of the loop's built-in source),
@@ -24,7 +24,7 @@
 name: software-scenarios
 version: 0.1.0
 schema: 3
-serves: [midgard-react, helheim-go]
+serves: [midgard-react, helheim-go, nidavellir-go]
 design_input: true
 # The turn cap and the time limit of each step, as parameters: `ygg run --set quality-turns=50` or
 # `--set quality-timeout=20m`, or factory.yaml's `params:`, changes them.
