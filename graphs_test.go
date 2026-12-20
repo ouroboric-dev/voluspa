@@ -7,6 +7,7 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/ouroboric-dev/gungnir/schema"
@@ -309,5 +310,62 @@ func TestTheSoftwareGraphsServeEveryBuildRealm(t *testing.T) {
 		if w := slices.Sorted(slices.Values(want)); !slices.Equal(got, w) {
 			t.Errorf("%s serves %v, want %v", name, res.Serves, want)
 		}
+	}
+}
+
+// The change-small graph is the change graph for a small change: a proposal, then a plan written from the proposal
+// alone, then the same task loop, grade and retro. It has no spec, conformance, spec gate, spec documents or reuse
+// review, and the plan step reads no spec (the input is unbound), so the proposal's success criteria are the
+// requirements. Everything it keeps is the change graph's, node for node.
+func TestTheChangeSmallGraphIsTheChangeGraphWithoutTheSpecStages(t *testing.T) {
+	change, small := parseGraphPart(t, "change"), parseGraphPart(t, "change-small")
+	if small.Name != "change-small" || small.Version != "0.1.0" || small.Schema != change.Schema ||
+		!slices.Equal(small.Serves, change.Serves) || small.DesignInput {
+		t.Errorf("graph = %s %s schema %d serves %v design_input %v, want change-small 0.1.0, the change graph's schema and realms, and no design_input",
+			small.Name, small.Version, small.Schema, small.Serves, small.DesignInput)
+	}
+	var ids []string
+	byID, changeByID := map[string]schema.PartNode{}, map[string]schema.PartNode{}
+	for _, n := range small.Nodes {
+		ids = append(ids, n.ID)
+		byID[n.ID] = n
+	}
+	for _, n := range change.Nodes {
+		changeByID[n.ID] = n
+	}
+	wantIDs := []string{"proposal", "proposal-gate", "proposal-docs", "plan", "plan-docs", "ready", "plan-gate", "tasks", "grade", "retro"}
+	if !slices.Equal(ids, wantIDs) {
+		t.Fatalf("node ids = %v, want %v", ids, wantIDs)
+	}
+	for _, id := range slices.DeleteFunc(slices.Clone(wantIDs), func(id string) bool { return id == "plan" }) {
+		if !reflect.DeepEqual(byID[id], changeByID[id]) {
+			t.Errorf("node %s differs from the change graph's:\n small  %+v\n change %+v", id, byID[id], changeByID[id])
+		}
+	}
+	if p := byID["plan"]; p.Step != "jormungandr/change-plan" || !reflect.DeepEqual(p.Unbind, []string{"spec"}) || len(p.Bind) != 0 {
+		t.Errorf("plan = step %q unbind %v bind %v, want jormungandr/change-plan unbinding [spec]", p.Step, p.Unbind, p.Bind)
+	}
+	for _, id := range []string{"spec", "conformance", "spec-gate", "spec-docs", "reuse-review"} {
+		if _, ok := byID[id]; ok {
+			t.Errorf("the small graph has the node %s", id)
+		}
+	}
+	removed := 0
+	for name, p := range change.Params {
+		switch {
+		case strings.HasPrefix(name, "spec-turns"), strings.HasPrefix(name, "spec-timeout"), strings.HasPrefix(name, "conformance-"), strings.HasPrefix(name, "reuse-review-"):
+			removed++
+			if _, ok := small.Params[name]; ok {
+				t.Errorf("the small graph keeps the parameter %s of a node it does not have", name)
+			}
+		default:
+			if got, ok := small.Params[name]; !ok || !reflect.DeepEqual(got, p) {
+				t.Errorf("param %s = %+v (present %v), want the change graph's %+v", name, got, ok, p)
+			}
+		}
+	}
+	if removed != 6 || len(small.Params) != len(change.Params)-removed {
+		t.Errorf("the small graph has %d parameters, the change graph %d, and %d are for the dropped nodes; want 6 dropped and the rest kept",
+			len(small.Params), len(change.Params), removed)
 	}
 }
