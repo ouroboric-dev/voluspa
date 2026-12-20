@@ -1,0 +1,92 @@
+# The graph change-small: the change graph for a small change, one that a proposal can say whole (a fix of a few lines
+# in one leaf, found in the backlog). It has a proposal, then a plan written from the proposal alone, then the same
+# task loop, grade and retro as the change graph. It drops the spec, the conformance review, the spec gate and the
+# reuse review: on a small change they cost minutes and add nothing a person decides on. The plan step is the change
+# graph's with its `spec` input unbound; its prompt then takes the proposal's success criteria as the requirements and
+# the project's leaves as the only layers. The per-task reviewers, the checks and the guardrail stop are unchanged, so a
+# small change is checked as hard as a large one. A change that needs several decisions, or touches more than one
+# concern, takes the change graph. Choosing the graph is the operator's: nothing here routes a change.
+
+name: change-small
+version: 0.1.0
+schema: 3
+serves: [nidavellir-go]
+# The turn cap and the time limit of each step, as parameters: `ygg run --set quality-turns=50` or
+# `--set quality-timeout=20m`, or factory.yaml's `params:`, changes them.
+# Each defaults to the step's own value; implementer-turns and implementer-timeout are the loop's.
+params:
+  proposal-turns: {kind: count, default: 40, min: 1, max: 200, sets: proposal.turns}
+  plan-turns: {kind: count, default: 40, min: 1, max: 200, sets: plan.turns}
+  retro-turns: {kind: count, default: 40, min: 1, max: 200, sets: retro.turns}
+  implementer-turns: {kind: count, default: 60, min: 1, max: 200, sets: tasks.implement.turns}
+  spec-compliance-turns: {kind: count, default: 30, min: 1, max: 200, sets: tasks.implement.spec-compliance.turns}
+  simplicity-turns: {kind: count, default: 30, min: 1, max: 200, sets: tasks.implement.simplicity.turns}
+  quality-turns: {kind: count, default: 30, min: 1, max: 200, sets: tasks.implement.quality.turns}
+  proposal-timeout: {kind: duration, default: 30m, sets: proposal.timeout}
+  plan-timeout: {kind: duration, default: 30m, sets: plan.timeout}
+  retro-timeout: {kind: duration, default: 30m, sets: retro.timeout}
+  implementer-timeout: {kind: duration, default: 30m, sets: tasks.implement.timeout}
+  spec-compliance-timeout: {kind: duration, default: 15m, sets: tasks.implement.spec-compliance.timeout}
+  simplicity-timeout: {kind: duration, default: 15m, sets: tasks.implement.simplicity.timeout}
+  quality-timeout: {kind: duration, default: 15m, sets: tasks.implement.quality.timeout}
+nodes:
+  - id: proposal
+    step: jormungandr/proposal
+  - id: proposal-gate
+    kind: gate
+    gate: design
+  - id: proposal-docs
+    kind: publish
+    from: proposal
+    to: docs
+    layout: change
+  - id: plan
+    step: jormungandr/change-plan
+    bind: {spec: null}
+  - id: plan-docs
+    kind: publish
+    from: plan
+    to: docs
+    layout: change
+  - id: ready
+    kind: tasks
+    from: plan
+    back_to: plan
+  - id: plan-gate
+    kind: gate
+    gate: plan
+    reruns: plan
+  - id: tasks
+    kind: foreach
+    over: tasks
+    nodes:
+      - id: implement
+        loop: jormungandr/implement
+        bind: {ui-design: null}
+      - id: feature-gate
+        kind: gate
+        gate: feature
+      - id: merge-gate
+        kind: gate
+        gate: merge
+      - id: land
+        kind: merge
+        realm: leaf
+        recheck: changed
+        back_to: implement
+      - id: pointer-gate
+        kind: gate
+        gate: pointer
+      - id: move
+        kind: pointer
+        realm: leaf
+        recheck: changed
+        acceptance: [accept]
+        timeout: 25m
+        back_to: implement
+  # The grade stops the sandboxes and grades the product; Odin skips it when factory.yaml has no grader. The
+  # retrospective runs after it and reads the record, the ledger copy and the transcripts.
+  - id: grade
+    kind: grade
+  - id: retro
+    step: jormungandr/retro

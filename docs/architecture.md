@@ -40,6 +40,13 @@ The graph library: one folder per graph, with its stage prompts.
   `ui-design` unbound, `land` and `move` with `recheck: changed`, no `generated`), the grade and the retro. Its steps
   are Jormungandr's (`proposal`, `change-spec`, `change-plan`, and the reused `conformance`, `reuse-review`, `retro`).
   It changes no other graph. `TestTheChangeGraphResolves` checks its nodes, binds, layouts and parameters.
+- Holds `change-small`, 0.1.0, in `graphs/`: the `change` graph for a small change, the kind a proposal can say whole. It
+  drops `spec`, `conformance`, `spec-gate`, `spec-docs` and `reuse-review`, and their parameters, and `plan` is
+  `change-plan` with `spec` unbound, so the plan is written from the proposal alone (its success criteria are the
+  requirements, the project's leaves the only layers). Every other node is `change`'s, node for node, so the per-task
+  reviewers, the checks and the guardrail stop are the same. The operator chooses the graph (`ygg run --graph
+  voluspa/change-small`); nothing routes a change. `TestTheChangeSmallGraphIsTheChangeGraphWithoutTheSpecStages`
+  checks it against `change`.
 - The nodes `spec` and `plan` declare `realm_rules` (change given-up-tasks, spec §4.2 and §9.4): Odin gives their
   authors each realm's rules file, the `AGENTS.md` its leaves hold. Their prompts say that a requirement or a task
   never says otherwise than a rule of its leaf's realm and repeats none, and that an author who needs otherwise
