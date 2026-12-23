@@ -1,0 +1,130 @@
+# The graph redesign: it rebuilds the screens of an existing product (change 2026-12-23-redesign-graph, backlog B-551).
+# It is software (graphs/software/graph.yaml) with a first half of its own that reads the project: a proposal from the
+# brief, a full spec of the product as it will be, its conformance against the proposal, and a plan that changes the
+# existing code. From the spec's publication on it is software's, node for node, but for the plan. The existing init
+# node keeps the leaves the project has and copies the run's design input into the web leaf. redesign_test.go checks
+# it against software.
+#
+name: redesign
+version: 0.1.0
+schema: 3
+serves: [midgard-react, helheim-go, nidavellir-go]
+design_input: true
+# The turn cap and the time limit of each step, as parameters: `ygg run --set quality-turns=50` or
+# `--set quality-timeout=20m`, or factory.yaml's `params:`, changes them.
+# Each defaults to the step's own value; implementer-turns and implementer-timeout are the loop's.
+params:
+  proposal-turns: {kind: count, default: 40, min: 1, max: 200, sets: proposal.turns}
+  spec-turns: {kind: count, default: 80, min: 1, max: 200, sets: spec.turns}
+  conformance-turns: {kind: count, default: 30, min: 1, max: 200, sets: conformance.turns}
+  plan-turns: {kind: count, default: 60, min: 1, max: 200, sets: plan.turns}
+  reuse-review-turns: {kind: count, default: 15, min: 1, max: 200, sets: reuse-review.turns}
+  ui-outline-turns: {kind: count, default: 25, min: 1, max: 200, sets: ui-outline.turns}
+  ui-recipes-turns: {kind: count, default: 25, min: 1, max: 200, sets: ui-recipes.turns}
+  ui-screen-turns: {kind: count, default: 30, min: 1, max: 200, sets: ui-design.ui-screen.turns}
+  retro-turns: {kind: count, default: 40, min: 1, max: 200, sets: retro.turns}
+  implementer-turns: {kind: count, default: 60, min: 1, max: 200, sets: tasks.implement.turns}
+  spec-compliance-turns: {kind: count, default: 30, min: 1, max: 200, sets: tasks.implement.spec-compliance.turns}
+  simplicity-turns: {kind: count, default: 30, min: 1, max: 200, sets: tasks.implement.simplicity.turns}
+  quality-turns: {kind: count, default: 30, min: 1, max: 200, sets: tasks.implement.quality.turns}
+  proposal-timeout: {kind: duration, default: 30m, sets: proposal.timeout}
+  spec-timeout: {kind: duration, default: 60m, sets: spec.timeout}
+  conformance-timeout: {kind: duration, default: 30m, sets: conformance.timeout}
+  plan-timeout: {kind: duration, default: 45m, sets: plan.timeout}
+  reuse-review-timeout: {kind: duration, default: 10m, sets: reuse-review.timeout}
+  ui-outline-timeout: {kind: duration, default: 15m, sets: ui-outline.timeout}
+  ui-recipes-timeout: {kind: duration, default: 15m, sets: ui-recipes.timeout}
+  ui-screen-timeout: {kind: duration, default: 15m, sets: ui-design.ui-screen.timeout}
+  retro-timeout: {kind: duration, default: 30m, sets: retro.timeout}
+  implementer-timeout: {kind: duration, default: 30m, sets: tasks.implement.timeout}
+  spec-compliance-timeout: {kind: duration, default: 15m, sets: tasks.implement.spec-compliance.timeout}
+  simplicity-timeout: {kind: duration, default: 15m, sets: tasks.implement.simplicity.timeout}
+  quality-timeout: {kind: duration, default: 15m, sets: tasks.implement.quality.timeout}
+nodes:
+  - id: proposal
+    step: jormungandr/proposal
+  - id: proposal-gate
+    kind: gate
+    gate: design
+  - id: proposal-docs
+    kind: publish
+    from: proposal
+    to: docs
+    layout: change
+  - id: spec
+    step: jormungandr/redesign-spec
+  - id: conformance
+    step: jormungandr/redesign-conformance
+    reviews: spec
+  - id: spec-gate
+    kind: gate
+    gate: spec
+    reruns: spec
+    deviation_from: conformance
+  - id: spec-docs
+    kind: publish
+    from: spec
+    to: docs
+  - graph: voluspa/ui-design
+  - id: plan
+    step: jormungandr/redesign-plan
+  - id: reuse-review
+    step: jormungandr/reuse-review
+    reviews: plan
+  - id: plan-docs
+    kind: publish
+    from: plan
+    to: docs
+  - id: reuse-docs
+    kind: publish
+    from: reuse-review
+    to: docs
+  - id: ready
+    kind: tasks
+    from: plan
+    leaves: docs/leaves.yaml
+    back_to: plan
+  - id: leaves
+    kind: init
+    from: docs/leaves.yaml
+  - id: plan-gate
+    kind: gate
+    gate: plan
+    reruns: plan
+  - id: tasks
+    kind: foreach
+    over: tasks
+    nodes:
+      - id: implement
+        loop: jormungandr/implement
+      - id: feature-gate
+        kind: gate
+        gate: feature
+      - id: merge-gate
+        kind: gate
+        gate: merge
+      - id: land
+        kind: merge
+        realm: leaf
+        back_to: implement
+      - id: pointer-gate
+        kind: gate
+        gate: pointer
+      - id: contract-gate
+        kind: gate
+        gate: pointer-contract
+      - id: move
+        kind: pointer
+        realm: leaf
+        acceptance: [accept]
+        generated: [REPOS.md, .ygg/impact.json]
+        timeout: 25m
+        back_to: implement
+  # The grade stops the sandboxes and grades the product; Odin skips it when factory.yaml has no grader. The
+  # retrospective runs after it, reads the record (the grade as totals only, if any), the ledger copy and the
+  # transcripts, and returns the retro. Its role, retrospective, is the operator's factory.yaml role, so the judge
+  # stays fixed across compared runs.
+  - id: grade
+    kind: grade
+  - id: retro
+    step: jormungandr/retro

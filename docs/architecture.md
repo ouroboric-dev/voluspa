@@ -47,6 +47,12 @@ The graph library: one folder per graph, with its stage prompts.
   reviewers, the checks and the guardrail stop are the same. The operator chooses the graph (`ygg run --graph
   voluspa/change-small`); nothing routes a change. `TestTheChangeSmallGraphIsTheChangeGraphWithoutTheSpecStages`
   checks it against `change`.
+- Holds `redesign`, 0.1.0, in `graphs/` (change 2026-12-23-redesign-graph, backlog B-551): it rebuilds the screens of
+  an existing product, `serves: [midgard-react, helheim-go, nidavellir-go]`, with a design input. A proposal from the
+  brief and the project, a full spec of the product as it will be (`redesign-spec`), its conformance against the
+  proposal (`redesign-conformance`) and, after the UI design, a plan that changes the existing code (`redesign-plan`).
+  Every other node from the spec's publication on is `software`'s; `redesign_test.go` checks that. `init` keeps the
+  leaves the project has and copies the design input into the web leaf.
 - The nodes `spec` and `plan` declare `realm_rules` (change given-up-tasks, spec §4.2 and §9.4): Odin gives their
   authors each realm's rules file, the `AGENTS.md` its leaves hold. Their prompts say that a requirement or a task
   never says otherwise than a rule of its leaf's realm and repeats none, and that an author who needs otherwise
