@@ -4,6 +4,8 @@ github.com/ouroboric-dev/gungnir v0.0.0-20261223101921-18d844deef89 h1:cO77q0D6V
 github.com/ouroboric-dev/gungnir v0.0.0-20261223101921-18d844deef89/go.mod h1:coYoIfeNPl4mj0AugSV4byvz4cFeRxSTMZd5iAe2ASo=
 github.com/ouroboric-dev/jormungandr v0.0.0-20261223092839-17f851386283 h1:ISz5YrC0Pbt3o5OpHwTow8MDZZ188W+zFTGzi6nnsPs=
 github.com/ouroboric-dev/jormungandr v0.0.0-20261223092839-17f851386283/go.mod h1:rqHm8teSP5jA4x8+9Z3evKs65VOVd59JU1gufvTYYBY=
+github.com/ouroboric-dev/jormungandr v0.0.0-20261223134940-50ef56dd3864 h1:OtqVAsnUhqiR1hINOpDzvw9js4wFr5swK1IR0fFXkK8=
+github.com/ouroboric-dev/jormungandr v0.0.0-20261223134940-50ef56dd3864/go.mod h1:rqHm8teSP5jA4x8+9Z3evKs65VOVd59JU1gufvTYYBY=
 github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 h1:1EYB5IzjZawrrnELUi78f9fPu57HuXjmddZPjrls/28=
 github.com/santhosh-tekuri/jsonschema/v6 v6.0.3/go.mod h1:JXeL+ps8p7/KNMjDQk3TCwPpBy0wYklyWTfbkIzdIFU=
 go.yaml.in/yaml/v3 v3.0.5 h1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=
