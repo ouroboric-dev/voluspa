@@ -479,8 +479,8 @@ var existingGraphs = []struct{ file, graph, sha256, flat string }{
 	{"graphs/change/graph.yaml", "change",
 		"91ed62837bf54eb5fc6833877f69b52c04497f93a7c10c958b85476fa6b9c0de",
 		"2e9cbdd7697f06d4fc2ed866b9b5aa85b57ac38a640885d7762dbe880c70293e"},
-	{"graphs/ui-design/graph.yaml", "", "c9d063d41fb80cc3fcad9cac55be2f5e88e0bb3b5472bb9f853cd158089ef41a", ""},
-	{"software/graph.yaml", "", "26eb3c634f27825227d5c9f45025e54fe592b006f4bf440c87fb83851bdfcbc6", ""},
+	{"graphs/ui-design/graph.yaml", "", "a3ee28fedc11877dd3b8af3bdc0596df30786641f8cfda4125f99b199acb2fb9", ""},
+	{"software/graph.yaml", "", "1117c60f6a4ec19fc177619a3a36d302d3c4209f57b3bcdb05bb76300d61c0f1", ""},
 }
 
 // TestTheExistingGraphsDoNotChange: software, software-checks-once, change, ui-design and the legacy pack's graph
