@@ -53,6 +53,10 @@ The graph library: one folder per graph, with its stage prompts.
   proposal (`redesign-conformance`) and, after the UI design, a plan that changes the existing code (`redesign-plan`).
   Every other node from the spec's publication on is `software`'s; `redesign_test.go` checks that. `init` keeps the
   leaves the project has and copies the design input into the web leaf.
+- Holds `software-web`, 0.1.0, in `graphs/` (change 2026-12-23-web-only-product, backlog B-592): `software` for a
+  product that is only a web app, `serves: [midgard-react]`. The node `spec` uses the step `web-spec`, which names one
+  leaf that consumes nothing, so the leaf is standalone: no API, no database and no store. It needs a design input.
+  Every other node and every parameter is `software`'s, and `software_web_test.go` fails when they differ.
 - The nodes `spec` and `plan` declare `realm_rules` (change given-up-tasks, spec §4.2 and §9.4): Odin gives their
   authors each realm's rules file, the `AGENTS.md` its leaves hold. Their prompts say that a requirement or a task
   never says otherwise than a rule of its leaf's realm and repeats none, and that an author who needs otherwise
@@ -107,7 +111,7 @@ The graph library: one folder per graph, with its stage prompts.
 ## Tests
 
 `go test ./...` checks each graph pack, its graph and its prompts against Gungnir's schemas. It resolves `software`,
-`software-checks-once`, `software-scenarios` and `change` as `ygg run --graph` does, with the Jormungandr `go.mod`
+`software-checks-once`, `software-scenarios`, `software-web` and `change` as `ygg run --graph` does, with the Jormungandr `go.mod`
 pins (or the `go.work` copy when one is used), and pins the bytes and the flat graph of each graph that was there
 before `software-scenarios`. Each copy of `software` names in its header a Voluspa commit whose `software` is the
 pinned bytes; that test reads the history, so it skips in a shallow clone. The examples of the
