@@ -74,7 +74,7 @@ The graph library: one folder per graph, with its stage prompts.
   a time. Each stage sets `max_tokens` and `max_turns`; for the screens they are the limits of one session.
   `ui-docs` publishes `ui.md` and one prototype page for each screen, and the planner reads them. Between the two
   is the `ui` approval point (`ui-gate`): it stops in every mode, a person reviews the prototypes with
-  `ygg review`, and what they choose there is written into `ui.md`. A rejection designs again from `ui-outline`,
+  `ygg run review`, and what they choose there is written into `ui.md`. A rejection designs again from `ui-outline`,
   and a run that skipped the UI design skips the gate.
 - In each task, the implementer and the spec-compliance and quality reviewers declare `ui-design` too: in a leaf
   of a UI realm Odin gives them `ui.md` and the prototypes there for the session. The reviewers compare each screen
