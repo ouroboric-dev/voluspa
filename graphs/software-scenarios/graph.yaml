@@ -1,5 +1,5 @@
 # A copy of the library graph voluspa/software (graphs/software/graph.yaml), as it is at the Voluspa commit
-# 4abde987eb12ca5e4e6524161344668d4a53e594, for change binding-contract-and-scenarios (backlog B-336). It differs from
+# 6c5cc6f817ae5bb517adda5cfb498c9577736d5e, for change binding-contract-and-scenarios (backlog B-336). It differs from
 # software only in this header, its name, and the parts of a binding API contract and of scenarios: the step contract
 # after the spec's publication, with contract-docs, which publishes it to docs/contract/openapi.yaml; the step
 # scenarios after the UI design, as the node write-scenarios (not scenarios, the name of the loop's built-in source),

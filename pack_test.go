@@ -358,19 +358,19 @@ func TestTheGraphDeclaresEveryNodesTypes(t *testing.T) {
 		input  []string
 		output string
 	}{
-		"design":          {[]string{"brief", "decisions", "rejection", "date"}, "ygg.design/v1"},
-		"spec":            {[]string{"design", "decisions", "brief", "realm_rules", "rejection", "refusal", "date"}, "ygg.spec/v1"},
-		"conformance":     {[]string{"spec", "design", "decisions"}, "ygg.conformance/v1"},
-		"ui-outline":      {[]string{"spec", "design_input", "earlier_ui", "decisions", "rejection", "date"}, "ygg.ui-outline/v1"},
-		"ui-recipes":      {[]string{"spec", "design_input", "earlier_ui", "ui-outline", "rejection"}, "ygg.ui-recipes/v1"},
-		"ui-screen":       {[]string{"design_input", "ui-outline", "ui-recipes", "earlier_ui", "rejection", "date"}, "ygg.ui-screen/v1"},
-		"plan":            {[]string{"spec", "design", "decisions", "ui-design", "realm_rules", "rejection", "refusal", "date"}, "ygg.plan/v1"},
-		"reuse-review":    {[]string{"plan", "spec", "rejection"}, "ygg.reuse-review/v1"},
-		"implement":       {[]string{"task", "ui-design", "api_contract", "open_findings", "check_results", "rejection", "refusal"}, "ygg.implement/v1"},
-		"spec-compliance": {[]string{"task", "ui-design", "change", "open_findings", "check_results", "screens", "rejection"}, "ygg.review/v1"},
-		"simplicity":      {[]string{"task", "change", "open_findings", "check_results", "rejection"}, "ygg.review/v1"},
-		"quality":         {[]string{"task", "ui-design", "change", "open_findings", "check_results", "screens", "rejection"}, "ygg.review/v1"},
-		"retro":           {[]string{"record"}, "ygg.retro/v1"},
+		"design":          {[]string{"brief", "decisions", "rejection", "date", "resources"}, "ygg.design/v1"},
+		"spec":            {[]string{"design", "decisions", "brief", "realm_rules", "rejection", "refusal", "date", "resources"}, "ygg.spec/v1"},
+		"conformance":     {[]string{"spec", "design", "decisions", "resources"}, "ygg.conformance/v1"},
+		"ui-outline":      {[]string{"spec", "design_input", "earlier_ui", "decisions", "rejection", "date", "resources"}, "ygg.ui-outline/v1"},
+		"ui-recipes":      {[]string{"spec", "design_input", "earlier_ui", "ui-outline", "rejection", "resources"}, "ygg.ui-recipes/v1"},
+		"ui-screen":       {[]string{"design_input", "ui-outline", "ui-recipes", "earlier_ui", "rejection", "date", "resources"}, "ygg.ui-screen/v1"},
+		"plan":            {[]string{"spec", "design", "decisions", "ui-design", "realm_rules", "rejection", "refusal", "date", "resources"}, "ygg.plan/v1"},
+		"reuse-review":    {[]string{"plan", "spec", "rejection", "resources"}, "ygg.reuse-review/v1"},
+		"implement":       {[]string{"task", "ui-design", "api_contract", "open_findings", "check_results", "rejection", "refusal", "resources"}, "ygg.implement/v1"},
+		"spec-compliance": {[]string{"task", "ui-design", "change", "open_findings", "check_results", "screens", "rejection", "resources"}, "ygg.review/v1"},
+		"simplicity":      {[]string{"task", "change", "open_findings", "check_results", "rejection", "resources"}, "ygg.review/v1"},
+		"quality":         {[]string{"task", "ui-design", "change", "open_findings", "check_results", "screens", "rejection", "resources"}, "ygg.review/v1"},
+		"retro":           {[]string{"record", "resources"}, "ygg.retro/v1"},
 	}
 	type decl struct {
 		input  []string
@@ -463,7 +463,7 @@ func TestTheRetroComesAfterTheGrade(t *testing.T) {
 	}
 	n := g.Nodes[last]
 	if n.Kind != schema.KindAgent || n.Role != "retrospective" || n.ReadOnly || !n.Scratch || n.Repo != "" ||
-		n.Prompt != "prompts/retro.md" || !slices.Equal(n.Skills, []string{"retro"}) || !slices.Equal(n.Input, []string{"record"}) ||
+		n.Prompt != "prompts/retro.md" || !slices.Equal(n.Skills, []string{"retro"}) || !slices.Equal(n.Input, []string{"record", "resources"}) ||
 		n.Output != "ygg.retro/v1" || n.MaxTurns != 40 || time.Duration(n.Timeout) != 30*time.Minute {
 		t.Errorf("retro = %+v", n)
 	}

@@ -24,7 +24,7 @@ nodes:
     role: planner
     prompt: prompts/design.md
     scratch: true
-    input: [brief, decisions, rejection, date]
+    input: [brief, decisions, rejection, date, resources]
     output: ygg.design/v1
     max_turns: 30
     timeout: 20m
@@ -40,7 +40,7 @@ nodes:
     role: planner
     prompt: prompts/spec.md
     scratch: true
-    input: [design, decisions, brief, realm_rules, rejection, refusal, date]
+    input: [design, decisions, brief, realm_rules, rejection, refusal, date, resources]
     output: ygg.spec/v1
     max_turns: 40
     timeout: 30m
@@ -50,7 +50,7 @@ nodes:
     prompt: prompts/conformance.md
     scratch: true
     reviews: spec
-    input: [spec, design, decisions]
+    input: [spec, design, decisions, resources]
     output: ygg.conformance/v1
     max_turns: 15
     # F2: the rehearsal's conformance reviewer ran out its 10-minute session on a ~62 KB review.
@@ -80,7 +80,7 @@ nodes:
     prompt: prompts/ui-outline.md
     scratch: true
     when: ui-realm
-    input: [spec, design_input, earlier_ui, decisions, rejection, date]
+    input: [spec, design_input, earlier_ui, decisions, rejection, date, resources]
     output: ygg.ui-outline/v1
     max_tokens: 200000
     max_turns: 25
@@ -91,7 +91,7 @@ nodes:
     prompt: prompts/ui-recipes.md
     scratch: true
     when: ui-realm
-    input: [spec, design_input, earlier_ui, ui-outline, rejection]
+    input: [spec, design_input, earlier_ui, ui-outline, rejection, resources]
     output: ygg.ui-recipes/v1
     max_tokens: 200000
     max_turns: 25
@@ -108,7 +108,7 @@ nodes:
         role: designer
         prompt: prompts/ui-screen.md
         scratch: true
-        input: [design_input, ui-outline, ui-recipes, earlier_ui, rejection, date]
+        input: [design_input, ui-outline, ui-recipes, earlier_ui, rejection, date, resources]
         output: ygg.ui-screen/v1
         max_tokens: 300000
         max_turns: 30
@@ -130,7 +130,7 @@ nodes:
     role: planner
     prompt: prompts/plan.md
     scratch: true
-    input: [spec, design, decisions, ui-design, realm_rules, rejection, refusal, date]
+    input: [spec, design, decisions, ui-design, realm_rules, rejection, refusal, date, resources]
     output: ygg.plan/v1
     max_turns: 40
     timeout: 30m
@@ -140,7 +140,7 @@ nodes:
     prompt: prompts/reuse-review.md
     scratch: true
     reviews: plan
-    input: [plan, spec, rejection]
+    input: [plan, spec, rejection, resources]
     output: ygg.reuse-review/v1
     skills: [ponytail-review]
     max_turns: 15
@@ -175,7 +175,7 @@ nodes:
         role: implementer
         # api_contract: the consumed API leaf's contract, as the project records it, in a web leaf's input folder
         # (change contract-input); a leaf whose realm keeps no copy is told it has none.
-        input: [task, ui-design, api_contract, open_findings, check_results, rejection, refusal]
+        input: [task, ui-design, api_contract, open_findings, check_results, rejection, refusal, resources]
         output: ygg.implement/v1
         attempts: 3
         max_turns: 60
@@ -184,14 +184,14 @@ nodes:
           - id: spec-compliance
             role: reviewer
             prompt: prompts/reviewer-spec.md
-            input: [task, ui-design, change, open_findings, check_results, screens, rejection]
+            input: [task, ui-design, change, open_findings, check_results, screens, rejection, resources]
             output: ygg.review/v1
             max_turns: 30
             timeout: 15m
           - id: simplicity
             role: reviewer
             prompt: prompts/reviewer-simplicity.md
-            input: [task, change, open_findings, check_results, rejection]
+            input: [task, change, open_findings, check_results, rejection, resources]
             output: ygg.review/v1
             skills: [ponytail-review]
             max_turns: 30
@@ -199,7 +199,7 @@ nodes:
           - id: quality
             role: reviewer
             prompt: prompts/reviewer-quality.md
-            input: [task, ui-design, change, open_findings, check_results, screens, rejection]
+            input: [task, ui-design, change, open_findings, check_results, screens, rejection, resources]
             output: ygg.review/v1
             max_turns: 30
             timeout: 15m
@@ -239,7 +239,7 @@ nodes:
     # Not read_only: gungnir refuses that on a scratch agent, whose workspace is its own and holds the answer's drafts.
     scratch: true
     skills: [retro]
-    input: [record]
+    input: [record, resources]
     output: ygg.retro/v1
     max_turns: 40
     timeout: 30m
