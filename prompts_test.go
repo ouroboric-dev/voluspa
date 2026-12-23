@@ -212,7 +212,7 @@ func TestThePlanAndSpecPromptsExamplesAreDocumentsOdinReads(t *testing.T) {
 			leaves = b
 		}
 	}
-	l, err := schema.ParseLeaves("leaves.yaml", []byte(leaves))
+	l, err := schema.ParseLeaves("leaves.yaml", []byte(strings.ReplaceAll(leaves, "<version from realm_rules>", "1.2.3")))
 	if err != nil {
 		t.Fatalf("ParseLeaves() = %v", err)
 	}
@@ -221,12 +221,16 @@ func TestThePlanAndSpecPromptsExamplesAreDocumentsOdinReads(t *testing.T) {
 	}
 }
 
-// The spec prompt offers the realms of the client gallery at the versions the leaves check compares.
-func TestTheSpecPromptNamesTheGallerysRealmsAtTheirVersions(t *testing.T) {
+// The spec prompt names no realm version: a version typed here grows old, and the leaves check refuses it. The author
+// takes each one from the input realm_rules.
+func TestTheSpecPromptHoldsNoRealmVersion(t *testing.T) {
 	text := prompt(t, "spec.md")
-	for _, want := range []string{"`midgard-react` 0.1.0", "`helheim-go` 0.1.0"} {
-		if !strings.Contains(text, want) {
-			t.Errorf("spec.md does not offer %s: a spec that names another version fails the leaves check", want)
+	for _, pinned := range []*regexp.Regexp{
+		regexp.MustCompile("(helheim-go|midgard-react|nidavellir-go|niflheim-local)[`\\s:]*v?[0-9]+(\\.[0-9]+)+"),
+		regexp.MustCompile(`"?realm_version"?\s*:\s*"?v?[0-9]`),
+	} {
+		if m := pinned.FindString(text); m != "" {
+			t.Errorf("spec.md pins a realm version: %q", m)
 		}
 	}
 }
@@ -258,7 +262,7 @@ func TestPromptsNameTheRuntime(t *testing.T) {
 		"`repos/web` and `repos/api`, and no other", "The API never serves the web app",
 		"`/app/.data/`",
 		"`PORT`, `HOST`, `API_URL`, `S3_ENDPOINT` and `S3_BUCKET`",
-		"`niflheim-local` 0.1.0 (the only runtime realm)",
+		"`niflheim-local` (the only runtime realm)",
 	} {
 		if !strings.Contains(spec, want) {
 			t.Errorf("spec.md lacks %q", want)
@@ -270,14 +274,14 @@ func TestPromptsNameTheRuntime(t *testing.T) {
 			leaves = b
 		}
 	}
-	if !strings.Contains(leaves, "runtime: {realm: niflheim-local, realm_version: 0.1.0}") {
+	if !strings.Contains(leaves, "runtime: {realm: niflheim-local, realm_version: <version from realm_rules>}") {
 		t.Error("the leaves example has no runtime pin")
 	}
-	l, err := schema.ParseLeaves("leaves.yaml", []byte(leaves))
+	l, err := schema.ParseLeaves("leaves.yaml", []byte(strings.ReplaceAll(leaves, "<version from realm_rules>", "1.2.3")))
 	if err != nil {
 		t.Fatalf("ParseLeaves() = %v", err)
 	}
-	if l.Runtime == nil || l.Runtime.Realm != "niflheim-local" || l.Runtime.RealmVersion != "0.1.0" {
+	if l.Runtime == nil || l.Runtime.Realm != "niflheim-local" || l.Runtime.RealmVersion != "1.2.3" {
 		t.Errorf("runtime = %+v", l.Runtime)
 	}
 	// Change given-up-tasks (spec §9.4): a fact that a realm's rules file holds is not copied into a prompt by hand. The
@@ -1054,7 +1058,7 @@ func TestTheDesignPromptsNameTheCompanysIcons(t *testing.T) {
 func TestTheSpecPromptAllowsAProductWithNoWebApp(t *testing.T) {
 	spec := strings.Join(strings.Fields(prompt(t, "spec.md")), " ")
 	for _, want := range []string{
-		"`nidavellir-go` 0.1.0 (a Go command-line or desktop tool)",
+		"`nidavellir-go` (a Go command-line or desktop tool)",
 		"A product that has no screens has the API leaf alone",
 		"Never add a web app only to pass a check",
 		"A product with a web app has two leaves",
