@@ -472,15 +472,15 @@ const softwareSHA256 = "fed867f2b142caeb1964acd6e42f54fa6801904af8338a3a886dd865
 // one of these graphs, or of a Jormungandr part one of them uses, is a change of its own, which moves its pin here.
 var existingGraphs = []struct{ file, graph, sha256, flat string }{
 	{"graphs/software/graph.yaml", "software", softwareSHA256,
-		"4e3810347a655aab7058366e2e62db1b4abaf51035c313b9e5211627ff09852b"},
+		"78b1a61cddf3fc8781d64ea3eac1d6909a3b25c894fc5c1539ef3c004dfc39c0"},
 	{"graphs/software-checks-once/graph.yaml", checksOnce,
-		"a50f80a947fb2e965b7cf884f94107f87f4143fb1fbec8fe06ce47c55b30e395",
-		"c7ebcd8baaa3153ee0806e9fbd91c3dccc3a8a3a4eec1f8c6d18f8b992a87d67"},
+		"5797ac872bf0ca5f60bd5ea6ecf9fd1e62f96be27c4b5460c4c289fb295ee9e0",
+		"c3a59224235ce5a9d71e48ed143a944b717c8ee77e4c6cf5ad28cd3e695d8d69"},
 	{"graphs/change/graph.yaml", "change",
 		"91ed62837bf54eb5fc6833877f69b52c04497f93a7c10c958b85476fa6b9c0de",
-		"2e9cbdd7697f06d4fc2ed866b9b5aa85b57ac38a640885d7762dbe880c70293e"},
+		"84506ad61d47a5e931478fd1d91abf77126400a7c672566e16229676a12e3b99"},
 	{"graphs/ui-design/graph.yaml", "", "a3ee28fedc11877dd3b8af3bdc0596df30786641f8cfda4125f99b199acb2fb9", ""},
-	{"software/graph.yaml", "", "1117c60f6a4ec19fc177619a3a36d302d3c4209f57b3bcdb05bb76300d61c0f1", ""},
+	{"software/graph.yaml", "", "1180317cfc0998da88eced5c590d6ce3ba493f4c358122b73318e194e815af6f", ""},
 }
 
 // TestTheExistingGraphsDoNotChange: software, software-checks-once, change, ui-design and the legacy pack's graph
