@@ -9,7 +9,7 @@
 name: change
 version: 0.1.0
 schema: 3
-serves: [nidavellir-go]
+serves: [midgard-react, helheim-go, nidavellir-go]
 # The turn cap and the time limit of each step, as parameters: `ygg run --set quality-turns=50` or
 # `--set quality-timeout=20m`, or factory.yaml's `params:`, changes them.
 # Each defaults to the step's own value; implementer-turns and implementer-timeout are the loop's.
