@@ -464,7 +464,7 @@ func TestTheSoftwareScenariosDriftTestFailsOnDrift(t *testing.T) {
 }
 
 // softwareSHA256 is the SHA-256 of graphs/software/graph.yaml's bytes, the graph the copies come from.
-const softwareSHA256 = "fed867f2b142caeb1964acd6e42f54fa6801904af8338a3a886dd865799a743f"
+const softwareSHA256 = "19cf1915d8b8b916868ee06937977170ad09103c8398f6db68797d09bf2a98cd"
 
 // existingGraphs are the graph files that were in Voluspa before software-scenarios, with the SHA-256 of their bytes;
 // and for those ygg run runs, the SHA-256 of the flat graph they resolve to with Jormungandr (jormungandrDir), the
@@ -472,15 +472,15 @@ const softwareSHA256 = "fed867f2b142caeb1964acd6e42f54fa6801904af8338a3a886dd865
 // one of these graphs, or of a Jormungandr part one of them uses, is a change of its own, which moves its pin here.
 var existingGraphs = []struct{ file, graph, sha256, flat string }{
 	{"graphs/software/graph.yaml", "software", softwareSHA256,
-		"78b1a61cddf3fc8781d64ea3eac1d6909a3b25c894fc5c1539ef3c004dfc39c0"},
+		"cfd9ba63096ba5ee6e5a3d1d91302a83b7e34c40cacc9c06e7040444f02219a5"},
 	{"graphs/software-checks-once/graph.yaml", checksOnce,
-		"5797ac872bf0ca5f60bd5ea6ecf9fd1e62f96be27c4b5460c4c289fb295ee9e0",
-		"c3a59224235ce5a9d71e48ed143a944b717c8ee77e4c6cf5ad28cd3e695d8d69"},
+		"40e0ccbe55e2ed89d984aef372054c0667fe39075d8c0442f9ca01892c039379",
+		"4f140121337a3d3ecdf9df9ee3882c63fe1d55cbfe86f74a84ac3bac1cc89450"},
 	{"graphs/change/graph.yaml", "change",
 		"a1506ccedd369a4be19d62fa5594c35c2c0202f2f70a13edff3bffffe1984b9f",
 		"84506ad61d47a5e931478fd1d91abf77126400a7c672566e16229676a12e3b99"},
 	{"graphs/ui-design/graph.yaml", "", "a3ee28fedc11877dd3b8af3bdc0596df30786641f8cfda4125f99b199acb2fb9", ""},
-	{"software/graph.yaml", "", "1180317cfc0998da88eced5c590d6ce3ba493f4c358122b73318e194e815af6f", ""},
+	{"software/graph.yaml", "", "7d4940be90a46936879b6cbb4ab9e3e5741d0cca247f554a5cc0b18c511749aa", ""},
 }
 
 // TestTheExistingGraphsDoNotChange: software, software-checks-once, change, ui-design and the legacy pack's graph

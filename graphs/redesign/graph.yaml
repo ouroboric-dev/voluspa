@@ -1,9 +1,9 @@
 # The graph redesign: it rebuilds the screens of an existing product (change 2026-12-23-redesign-graph, backlog B-551).
 # It is software (graphs/software/graph.yaml) with a first half of its own that reads the project: a proposal from the
 # brief, a full spec of the product as it will be, its conformance against the proposal, and a plan that changes the
-# existing code. From the spec's publication on it is software's, node for node, but for the plan. The existing init
-# node keeps the leaves the project has and copies the run's design input into the web leaf. redesign_test.go checks
-# it against software.
+# existing code. From the spec's publication on it is software's, node for node, but for the plan and the init node: it
+# creates no repository, keeps the leaves the project has and copies the run's design input into the web leaf.
+# redesign_test.go checks it against software.
 #
 name: redesign
 version: 0.1.0

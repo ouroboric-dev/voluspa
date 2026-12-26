@@ -3,7 +3,7 @@ module github.com/ouroboric-dev/voluspa
 go 1.26.0
 
 require (
-	github.com/ouroboric-dev/gungnir v0.0.0-20261223101921-18d844deef89
+	github.com/ouroboric-dev/gungnir v0.0.0-20261226124436-fe653cee3132
 	github.com/ouroboric-dev/jormungandr v0.0.0-20261223231134-c21a56dc35c1
 )
 

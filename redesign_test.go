@@ -80,7 +80,7 @@ func TestTheRedesignGraphResolves(t *testing.T) {
 }
 
 // TestRedesignKeepsSoftwaresStagesAfterTheSpec: from the UI design to the retrospective every node is software's, but
-// for the plan, which is another step's.
+// for the plan, which is another step's, and the init node, which creates no repository here.
 func TestRedesignKeepsSoftwaresStagesAfterTheSpec(t *testing.T) {
 	res, soft := mustResolve(t, redesign, nil, nil), mustResolve(t, "software", nil, nil)
 	after := func(nodes []schema.Node) []schema.Node {
@@ -92,6 +92,12 @@ func TestRedesignKeepsSoftwaresStagesAfterTheSpec(t *testing.T) {
 		t.Fatalf("nodes after spec-docs = %v, want %v", flatIDs(got), flatIDs(want))
 	}
 	for i := range got {
+		if got[i].Kind == schema.KindInit {
+			if got[i].Creates || !want[i].Creates {
+				t.Errorf("node %s creates repositories: %v in redesign and %v in software, want false and true", got[i].ID, got[i].Creates, want[i].Creates)
+			}
+			got[i].Creates = want[i].Creates
+		}
 		if got[i].ID != "plan" && !reflect.DeepEqual(got[i], want[i]) {
 			t.Errorf("node %s is not software's: %+v, want %+v", got[i].ID, got[i], want[i])
 		}
