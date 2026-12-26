@@ -59,6 +59,8 @@ The graph library: one folder per graph, with its stage prompts.
 - Creates repositories only in the graphs that build new software: `software`, `software-checks-once`,
   `software-scenarios`, `software-web` and the legacy pack `software/` have `creates: true` on their `init` node. A graph
   without it creates none, and Odin refuses a spec that names a repository the project lacks. `newrepos_test.go` checks it.
+- Lets a plan have several repositories in `change` alone: its node `ready` has `parts: true`, so each repository is a
+  part, which is merged on its own, and the run waits for a merge that a later part needs. The same test file checks it.
 - Holds `software-web`, 0.1.0, in `graphs/` (change 2026-12-23-web-only-product, backlog B-592): `software` for a
   product that is only a web app, `serves: [midgard-react]`. The node `spec` uses the step `web-spec`, which names one
   leaf that consumes nothing, so the leaf is standalone: no API, no database and no store. It needs a design input.

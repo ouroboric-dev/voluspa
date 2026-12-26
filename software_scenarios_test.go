@@ -477,8 +477,8 @@ var existingGraphs = []struct{ file, graph, sha256, flat string }{
 		"c9f1bce648125d7b25193b8e513c4e3867c3588a5beb8ca8d8735182220a8d8c",
 		"4f140121337a3d3ecdf9df9ee3882c63fe1d55cbfe86f74a84ac3bac1cc89450"},
 	{"graphs/change/graph.yaml", "change",
-		"a1506ccedd369a4be19d62fa5594c35c2c0202f2f70a13edff3bffffe1984b9f",
-		"84506ad61d47a5e931478fd1d91abf77126400a7c672566e16229676a12e3b99"},
+		"c5aabb17bfb19ab07f2bb9b9cbf1c0128d9de38ed1423a8f82d937378d7fe3e3",
+		"15a7deabd473aa8f195910da38b16791249ba7caf4ddba6dc88163e92a9d2f25"},
 	{"graphs/ui-design/graph.yaml", "", "a3ee28fedc11877dd3b8af3bdc0596df30786641f8cfda4125f99b199acb2fb9", ""},
 	{"software/graph.yaml", "", "7d4940be90a46936879b6cbb4ab9e3e5741d0cca247f554a5cc0b18c511749aa", ""},
 }
