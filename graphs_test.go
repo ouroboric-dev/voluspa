@@ -184,8 +184,9 @@ func TestSoftwareKeepsEveryGateInline(t *testing.T) {
 // Jormungandr in TestTheExistingGraphsDoNotChange; Odin's smoke runs it.
 func TestTheChangeGraphResolves(t *testing.T) {
 	g := parseGraphPart(t, "change")
-	if g.Name != "change" || g.Version != "0.1.0" || g.Schema != 3 || !slices.Equal(g.Serves, []string{"nidavellir-go"}) || g.DesignInput {
-		t.Errorf("graph = %s %s schema %d serves %v design_input %v, want change 0.1.0 schema 3 serves [nidavellir-go] and no design_input",
+	if g.Name != "change" || g.Version != "0.1.0" || g.Schema != 3 ||
+		!slices.Equal(g.Serves, []string{"midgard-react", "helheim-go", "nidavellir-go"}) || g.DesignInput {
+		t.Errorf("graph = %s %s schema %d serves %v design_input %v, want change 0.1.0 schema 3, the three build realms and no design_input",
 			g.Name, g.Version, g.Schema, g.Serves, g.DesignInput)
 	}
 
@@ -300,7 +301,7 @@ func TestTheChangeGraphResolves(t *testing.T) {
 }
 
 // The graphs that build a product serve the three build realms (change 2026-12-17-go-only-accept): a project with no web
-// leaf, an API alone or a Go tool, is not refused at start. The change graph serves the tool realm only.
+// leaf, an API alone or a Go tool, is not refused at start.
 func TestTheSoftwareGraphsServeEveryBuildRealm(t *testing.T) {
 	want := []string{"midgard-react", "helheim-go", "nidavellir-go"}
 	for _, name := range []string{"software", "software-scenarios", "software-checks-once"} {
@@ -309,6 +310,19 @@ func TestTheSoftwareGraphsServeEveryBuildRealm(t *testing.T) {
 		slices.Sort(got)
 		if w := slices.Sorted(slices.Values(want)); !slices.Equal(got, w) {
 			t.Errorf("%s serves %v, want %v", name, res.Serves, want)
+		}
+	}
+}
+
+// The change graph serves the three build realms too (change 2026-12-25-changes-across-repositories, T001), and so does
+// change-small, which is the change graph for a small change: a change to an API or to a website is not refused at start.
+func TestTheChangeGraphServesEveryBuildRealm(t *testing.T) {
+	want := []string{"helheim-go", "midgard-react", "nidavellir-go"}
+	for _, name := range []string{"change", "change-small"} {
+		got := slices.Clone(mustResolve(t, name, nil, nil).Serves)
+		slices.Sort(got)
+		if !slices.Equal(got, want) {
+			t.Errorf("%s serves %v, want %v", name, got, want)
 		}
 	}
 }

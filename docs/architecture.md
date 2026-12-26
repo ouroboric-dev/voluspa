@@ -35,8 +35,11 @@ The graph library: one folder per graph, with its stage prompts.
   `software_scenarios_test.go` fails when it differs from `software` in anything else, and resolves it with
   Jormungandr's steps and loops.
 - Holds `change`, 0.1.0, in `graphs/` (change 2026-12-12-change-graph, spec §3.1): the graph that plans and builds a
-  change to an existing project, `serves: [nidavellir-go]`. A proposal, a delta spec and a plan, each gated and
-  published into the project's change folder (`layout: change`), then the tasks loop (the loop `implement` with
+  change to an existing project, `serves: [midgard-react, helheim-go, nidavellir-go]` (change
+  2026-12-25-changes-across-repositories, T001). A run that changes a website is started with `--design`, the design
+  input of that website: the realm's check `tokens` compares the two, and the graph itself takes no design input. It
+  has no UI design either, so no task lists a screen and nothing is photographed. A proposal, a delta spec and a plan,
+  each gated and published into the project's change folder (`layout: change`), then the tasks loop (the loop `implement` with
   `ui-design` unbound, `land` and `move` with `recheck: changed`, no `generated`), the grade and the retro. Its steps
   are Jormungandr's (`proposal`, `change-spec`, `change-plan`, and the reused `conformance`, `reuse-review`, `retro`).
   It changes no other graph. `TestTheChangeGraphResolves` checks its nodes, binds, layouts and parameters.
