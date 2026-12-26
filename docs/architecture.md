@@ -55,7 +55,10 @@ The graph library: one folder per graph, with its stage prompts.
   brief and the project, a full spec of the product as it will be (`redesign-spec`), its conformance against the
   proposal (`redesign-conformance`) and, after the UI design, a plan that changes the existing code (`redesign-plan`).
   Every other node from the spec's publication on is `software`'s; `redesign_test.go` checks that. `init` keeps the
-  leaves the project has and copies the design input into the web leaf.
+  leaves the project has, creates no repository and copies the design input into the web leaf.
+- Creates repositories only in the graphs that build new software: `software`, `software-checks-once`,
+  `software-scenarios`, `software-web` and the legacy pack `software/` have `creates: true` on their `init` node. A graph
+  without it creates none, and Odin refuses a spec that names a repository the project lacks. `newrepos_test.go` checks it.
 - Holds `software-web`, 0.1.0, in `graphs/` (change 2026-12-23-web-only-product, backlog B-592): `software` for a
   product that is only a web app, `serves: [midgard-react]`. The node `spec` uses the step `web-spec`, which names one
   leaf that consumes nothing, so the leaf is standalone: no API, no database and no store. It needs a design input.

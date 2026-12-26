@@ -95,6 +95,7 @@ nodes:
   - id: leaves
     kind: init
     from: docs/leaves.yaml
+    creates: true
   - id: plan-gate
     kind: gate
     gate: plan
