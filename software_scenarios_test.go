@@ -474,7 +474,7 @@ var existingGraphs = []struct{ file, graph, sha256, flat string }{
 	{"graphs/software/graph.yaml", "software", softwareSHA256,
 		"cfd9ba63096ba5ee6e5a3d1d91302a83b7e34c40cacc9c06e7040444f02219a5"},
 	{"graphs/software-checks-once/graph.yaml", checksOnce,
-		"69001e3d1585b840d9cc19f75433748a7de7957e2547fb39bf748686d2e4b0be",
+		"40e0ccbe55e2ed89d984aef372054c0667fe39075d8c0442f9ca01892c039379",
 		"4f140121337a3d3ecdf9df9ee3882c63fe1d55cbfe86f74a84ac3bac1cc89450"},
 	{"graphs/change/graph.yaml", "change",
 		"a1506ccedd369a4be19d62fa5594c35c2c0202f2f70a13edff3bffffe1984b9f",
