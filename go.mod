@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/ouroboric-dev/gungnir v0.0.0-20261226124436-fe653cee3132
-	github.com/ouroboric-dev/jormungandr v0.0.0-20261223231134-c21a56dc35c1
+	github.com/ouroboric-dev/jormungandr v0.0.0-20261227124922-68433cc1d801
 )
 
 require (
