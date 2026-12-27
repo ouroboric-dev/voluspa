@@ -73,6 +73,7 @@ nodes:
     layout: change
   - id: ready
     kind: tasks
+    parts: true
     from: plan
     back_to: plan
   - id: plan-gate

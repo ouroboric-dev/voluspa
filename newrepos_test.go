@@ -61,3 +61,38 @@ func TestOnlyTheGraphsOfNewSoftwareCreateRepositories(t *testing.T) {
 		t.Error("software/graph.yaml creates no repository")
 	}
 }
+
+// TestOnlyChangeAsksForParts: a plan can have several repositories, each merged on its own, only where a node of kind tasks has
+// parts: true. The graph change has it, once. No other graph does.
+func TestOnlyChangeAsksForParts(t *testing.T) {
+	entries, err := os.ReadDir("graphs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := 0
+	for _, e := range entries {
+		var with []string
+		walk(parseGraphPart(t, e.Name()).Nodes, func(n schema.PartNode) {
+			if n.Kind == schema.KindTasks {
+				seen++
+			}
+			if n.Parts {
+				with = append(with, n.ID)
+			}
+		})
+		var want []string
+		if e.Name() == "change" {
+			want = []string{"ready"}
+		}
+		if !slices.Equal(with, want) {
+			t.Errorf("graphs/%s has parts: true at %q, want %q", e.Name(), with, want)
+		}
+	}
+	if seen < 2 { // the test sees the graphs that could have it
+		t.Errorf("%d nodes of kind tasks seen", seen)
+	}
+	flat := mustResolve(t, "change", nil, nil).Flat
+	if !flatNode(t, flat, "ready").Parts {
+		t.Error("the flat graph of change lost parts: true")
+	}
+}

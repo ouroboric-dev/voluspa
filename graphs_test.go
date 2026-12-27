@@ -330,7 +330,8 @@ func TestTheChangeGraphServesEveryBuildRealm(t *testing.T) {
 // The change-small graph is the change graph for a small change: a proposal, then a plan written from the proposal
 // alone, then the same task loop, grade and retro. It has no spec, conformance, spec gate, spec documents or reuse
 // review, and the plan step reads no spec (the input is unbound), so the proposal's success criteria are the
-// requirements. Everything it keeps is the change graph's, node for node.
+// requirements. Everything it keeps is the change graph's, node for node, but for parts: true at ready: a small change is one
+// repository's.
 func TestTheChangeSmallGraphIsTheChangeGraphWithoutTheSpecStages(t *testing.T) {
 	change, small := parseGraphPart(t, "change"), parseGraphPart(t, "change-small")
 	if small.Name != "change-small" || small.Version != "0.1.0" || small.Schema != change.Schema ||
@@ -345,6 +346,9 @@ func TestTheChangeSmallGraphIsTheChangeGraphWithoutTheSpecStages(t *testing.T) {
 		byID[n.ID] = n
 	}
 	for _, n := range change.Nodes {
+		if n.ID == "ready" {
+			n.Parts = false // TestOnlyChangeAsksForParts
+		}
 		changeByID[n.ID] = n
 	}
 	wantIDs := []string{"proposal", "proposal-gate", "proposal-docs", "plan", "plan-docs", "ready", "plan-gate", "tasks", "grade", "retro"}
